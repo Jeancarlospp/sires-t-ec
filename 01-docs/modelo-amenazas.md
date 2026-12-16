@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | 0.3 (bitácora con anclaje en terceros) |
+| Versión | 0.4 (conciliación de títulos) |
 | Fecha | 2026-12-16 |
 | Responsable | Kenned |
 | Base | [requisitos.md](requisitos.md) v0.5 y [plan-de-trabajo.md](plan-de-trabajo.md) |
@@ -111,6 +111,7 @@ Prob.: probabilidad. Imp.: impacto. Los controles (CTL) se justifican en la secc
 | ID | Atacante | Técnica | Qué haría | Prob. | Imp. | Riesgo | Controles |
 |---|---|---|---|---|---|---|---|
 | AM-25 | AT2 | T1070 Eliminación de indicadores | Con acceso directo a la base, o también al servidor, desactivar el trigger, borrar o cambiar los eventos que lo delatan y **recalcular toda la cadena** para ocultarlo | Media | Alto | **Alto** | CTL-19 |
+| AM-34 | AT2 | T1565.001 Manipulación de datos almacenados | Con acceso directo a la base, insertar o cambiar un título, un registro o el estado de un trámite **sin pasar por la aplicación**, de modo que no se genere ningún evento en la bitácora | Media | Alto | **Alto** | CTL-27 |
 | AM-26 | AT2 | T1213 Datos de repositorios de información | Consultar o descargar expedientes de estudiantes sin motivo, o en masa | Media | Medio | Medio | CTL-06, CTL-20 |
 | AM-27 | AT3 | T1005 Datos del sistema local | Copiar la carpeta de documentos o un respaldo | Baja | Alto | Medio | CTL-21 |
 | AM-28 | AT2, AT3 | T1005 | Leer registros (consola, bitácora) que contienen cédulas o nombres | Media | Medio | Medio | CTL-22 |
@@ -171,6 +172,7 @@ Prob.: probabilidad. Imp.: impacto. Los controles (CTL) se justifican en la secc
 | CTL-21 | Documentos cifrados en reposo con AES-256-GCM y un IV aleatorio por archivo | AM-27 | M1041 | Los documentos de respaldo (cédula, fotos, certificados) son lo más sensible para la LOPDP. Quien copie la carpeta o un respaldo solo obtiene datos ilegibles. GCM además detecta si alguien modificó el archivo cifrado | Bajo | RNF-02 | Kenned |
 | CTL-22 | La bitácora y los registros usan solo identificadores, nunca cédulas, nombres ni contenido de documentos | AM-28 | LOPDP (minimización, RNF-11) | Los registros se copian, se exportan y los lee más gente que la base. Si no tienen datos personales, filtrarlos no expone a nadie | Ninguno | RNF-11 | Todos |
 | CTL-23 | PostgreSQL y Mailpit se publican solo en `127.0.0.1`; solo la aplicación se expone a la red | AM-29 | M1035 Limitar el acceso a recursos por la red | La base no necesita estar en la red para funcionar. Cerrarla elimina la amenaza sin costo, en lugar de defenderla con contraseñas | Ninguno: una línea en `docker-compose.yml` | RNF-06 | Jeancarlo |
+| CTL-27 | **Conciliación de títulos:** cruza trámites, títulos, registros SNIESE y bitácora, y marca (1) título firmado sin aprobación previa de otra persona, (2) título entregado sin registro en el SNIESE, (3) saltos o duplicados en la numeración de títulos y (4) trámite cuyo estado no coincide con su último evento en la bitácora | AM-34, AM-17, AM-18 | M1047 Auditoría | La cadena (CTL-19) solo prueba que **la bitácora** no fue alterada. Si alguien cambia directamente la tabla de títulos o de trámites y no toca la bitácora, la cadena sigue íntegra y no lo nota. La conciliación compara lo que dicen los datos con lo que dice la bitácora: un título que existe sin los eventos que debieron producirlo es una puerta trasera. Es el equivalente de "más atendidos que turnos" del Caso Jaque en la ANT | Bajo: consultas de solo lectura a los puertos de Pablo, Solano y Alex | RF-29, RN-05, RNF-25 | Kenned |
 
 ### 6.5 Notificaciones, repositorio y dependencias
 
@@ -194,6 +196,7 @@ Prevenir no basta: hay que saber cuándo lo intentan. Cada evento se registra en
 | `transicion_invalida` | AM-17 | Alguien llama la API para saltarse un paso |
 | `expediente_consultado`, `documento_descargado` | T1213 (AM-26) | Un funcionario que consulta muchos expedientes que no le corresponden |
 | `demo_ejecutada` | AM-24 | Uso de una ruta de demo fuera de la demo |
+| `conciliacion_diferencia` (resultado de `/api/auditoria/conciliacion`) | T1565.001 (AM-34) | Un título, un registro o un estado que existe sin los eventos que debieron producirlo |
 | `cadena_rota` (resultado de `/api/auditoria/verificar`) | T1070 (AM-25) | Alguien alteró un evento directamente en la base |
 | `anclaje_no_coincide` (resultado de `/api/auditoria/verificar`) | T1070 (AM-25) | La cadena parece íntegra pero no coincide con la huella que tiene un tercero: alguien la alteró y la recalculó. Es el indicio más fuerte de fraude interno; se avisa al auditor |
 
@@ -214,6 +217,7 @@ Prevenir no basta: hay que saber cuándo lo intentan. Cada evento se registra en
 | Módulo de seguridad de hardware (HSM) o token para las claves de firma | Es la protección correcta para A2 en producción, pero en el prototipo las claves son ficticias y ya van cifradas (CTL-16) | Diferido a producción |
 | Limitación de tasa general contra denegación de servicio | Riesgo bajo en un prototipo local (AM-33) | Diferido; riesgo aceptado R-03 |
 | Escaneo de secretos y análisis de dependencias en el CI | Útil y barato, pero no cabe en el tiempo de hoy. CTL-25 y CTL-26 cubren lo básico | Diferido al siguiente sprint |
+| Módulo antifraude por umbrales (como el de la ANT) | En la ANT respondía a bots y reventa de turnos escasos. Aquí no hay un recurso escaso que acaparar (un solo trámite activo por estudiante, RN-08) y la fuerza bruta del login ya la cubre CTL-02. Sería un control sin amenaza que lo justifique | Descartado |
 | HMAC con clave en el servidor para la cadena de la bitácora | Se consideró en la versión 0.2. Con el anclaje en terceros (CTL-19) solo agregaría protección frente a quien accede a la base pero no al servidor, y solo entre dos anclajes. A cambio exige custodiar otra clave, que vive en el mismo servidor que administraría el atacante interno, e impide que un tercero verifique la cadena sin conocerla | Descartado: redundante con el anclaje |
 | Alertas automáticas en tiempo real | Los eventos ya se registran (sección 7); las reglas de alerta son trabajo de operación | Diferido |
 
@@ -251,5 +255,5 @@ Prevenir no basta: hay que saber cuándo lo intentan. Cada evento se registra en
 | CTL-10 | E7: archivo malicioso |
 | CTL-14, CTL-15, CTL-16, CTL-17 | E5: firma y separación |
 | CTL-13 | E4: entregar sin registro da `REGISTRO_SNIESE_REQUERIDO` |
-| CTL-19 | E8: bitácora. Se altera un evento y la cadena se rompe; luego se altera y se recalcula toda la cadena, que parece íntegra, pero no coincide con la huella anclada y se detecta igual |
+| CTL-19, CTL-27 | E8: bitácora y conciliación. Se altera un evento y la cadena se rompe; luego se altera y se recalcula toda la cadena, que parece íntegra, pero no coincide con la huella anclada y se detecta igual. La conciliación muestra el título huérfano sembrado en el seed |
 | CTL-23 | Diagrama de red: la base y el correo solo escuchan en `127.0.0.1` |
