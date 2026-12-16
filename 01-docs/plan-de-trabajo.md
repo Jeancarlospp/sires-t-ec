@@ -299,7 +299,7 @@ Su primera tarea es `tramites.setEstado`, porque todos lo llaman.
 | 1 | `tramites.setEstado` con `TRANSICIONES`, historial y `audit.emit`. `POST /api/tramites`: recibe solo el id de la carrera y los documentos; los datos personales y académicos se leen de `academico` en el servidor, nunca del formulario (CTL-07). Comprueba RN-01 con `academico.requisitos` y RN-08, asigna código único, `ENVIADA`. Cada consulta o descarga de un expediente por el Ente llama a `audit.emit` (CTL-20). Carga de documentos con `archivos.guardar`. `GET /api/tramites/:id` solo para el titular o el Ente (`ACCESO_DENEGADO`, RF-02). Validación de cédula (RF-09) |
 | 2 | Bandeja por antigüedad (RF-08). Tomar trámite. Lista de control: no se aprueba con ítems pendientes (RF-10). Observaciones por documento (RF-11). Reenvío con todas respondidas (RF-12); al quinto intento no conforme, `ATENCION_PRESENCIAL` (RF-35). Paneles `/ente/bandeja` y `/ente/tramites/[id]` |
 
-**También:** `tramites.listarParaConciliar()` de solo lectura para la conciliación de Kenned. **Convención de la bitácora:** todo cambio de estado, incluida la creación del trámite, llama a `audit.emit` con `tipo: EVENTOS.ESTADO_CAMBIADO` (`"tramite.estado_cambiado"`) y `datos: { de: "<ESTADO ANTERIOR>", a: "<ESTADO>" }`, y con el `actorId` de quien lo hizo. Sin esto, la conciliación marca el trámite como cambiado por fuera de la aplicación.
+**También:** `tramites.listarParaConciliar()` de solo lectura para la conciliación de Kenned. Su `seed.ts` **no** emite eventos de los trámites iniciales: esa historia la escribe el seed de auditoría (`lib/auditoria/historial.ts`), para que la bitácora y los datos cuenten lo mismo. **Convención de la bitácora:** todo cambio de estado, incluida la creación del trámite, llama a `audit.emit` con `tipo: EVENTOS.ESTADO_CAMBIADO` (`"tramite.estado_cambiado"`) y `datos: { de: "<ESTADO ANTERIOR>", a: "<ESTADO>" }`, y con el `actorId` de quien lo hizo. Sin esto, la conciliación marca el trámite como cambiado por fuera de la aplicación.
 
 **Listo cuando:** un trámite va de `ENVIADA` a `APROBADA` pasando por una observación, y el quinto intento de `est.elena` termina en atención presencial.
 
@@ -310,7 +310,7 @@ Su primera tarea es `tramites.setEstado`, porque todos lo llaman.
 | 1 | Acta consolidada (con RN-03, desde `academico.datosActa`) y título en PDF con `pdf-lib` (RF-13). Número de título único (RF-15). SHA-256 de cada PDF (RF-16). `emision.verificarIntegridad`. Documentos firmados inmutables (RN-09) |
 | 2 | Firma: claves RSA y certificados de prueba en el seed, con la clave privada guardada cifrada con `cripto.cifrar` (CTL-16); se firma el SHA-256 con `jose`. Exige reautenticación, certificado vigente y no revocado (`CERTIFICADO_INVALIDO`), y que el firmante no sea quien aprobó (`SEGREGACION_FUNCIONES_VIOLADA`). Con todo firmado, `TITULO_EMITIDO`. Entrega: habilitar solo con registro (`REGISTRO_SNIESE_REQUERIDO`, RN-05); confirmar → `FINALIZADA`. Panel `/ente/emision` |
 
-**También:** `emision.listarParaConciliar()` de solo lectura (solo la versión vigente de cada título) y el título huérfano en su `seed.ts` (sección 7.5), insertado **sin** llamar a `audit.emit`. **Convención de la bitácora:** cada firma llama a `audit.emit` con `tipo: EVENTOS.TITULO_FIRMADO` (`"emision.titulo_firmado"`) y el `actorId` del firmante. El número de título termina en un correlativo (`TIT-2026-000001`) para que la conciliación detecte saltos.
+**También:** `emision.listarParaConciliar()` de solo lectura (solo la versión vigente de cada título) y el título huérfano en su `seed.ts` (sección 7.5), insertado **sin** llamar a `audit.emit` (y en general su `seed.ts` no emite eventos: la historia inicial la escribe el seed de auditoría). **Convención de la bitácora:** cada firma llama a `audit.emit` con `tipo: EVENTOS.TITULO_FIRMADO` (`"emision.titulo_firmado"`) y el `actorId` del firmante. El número de título termina en un correlativo (`TIT-2026-000001`) para que la conciliación detecte saltos.
 
 **Listo cuando:** `firmante1` firma, `firmante2` y `ente.mixto` son rechazados, un PDF modificado falla la integridad y no se entrega sin registro.
 
@@ -368,7 +368,7 @@ Cada escenario lo prueba alguien que no lo programó. En la demo, **Kenned prese
 | E5 | Firma y separación | `firmante2` → `CERTIFICADO_INVALIDO`; `ente.mixto` firma lo que aprobó → `SEGREGACION_FUNCIONES_VIOLADA`; un PDF modificado falla la integridad | Andrea |
 | E6 | Acceso indebido | Ana pide el trámite de Carla → 403; `verificador1` sin OTP no entra; el sexto intento se bloquea; script de acceso | Jeancarlo |
 | E7 | Archivo malicioso | EICAR y PDF con JavaScript → `ARCHIVO_RECHAZADO` | Alex |
-| E8 | Bitácora | `auditor1` verifica la cadena (íntegra y coincide con las huellas del SNIESE y de la Contraloría). "Alterar simple": la cadena se rompe. "Alterar y recalcular": la cadena parece íntegra, pero no coincide con la huella anclada y se marca posible fraude. La conciliación muestra el título huérfano del seed (firmado sin aprobación) | Pablo |
+| E8 | Bitácora | En `/ente/auditoria`, `auditor1`: (1) **ancla** la huella en la Contraloría ("Cerrar el día") y verifica: íntegra y coincide con los testigos. (2) "Alterar un evento" (cambia quién aprobó el trámite de Fabián): la cadena se rompe en ese evento. (3) `pnpm db:reset`, anclar otra vez, "Alterar y recalcular": la cadena parece íntegra, pero no coincide con la huella anclada y se marca posible fraude interno. (4) La conciliación muestra el título huérfano de `est.hugo` (firmado sin aprobación ni evento de firma). La alerta queda registrada en la misma bitácora | Pablo |
 
 **Antes del congelamiento (19:50), cada persona revisa:** sin errores en consola, sin `console.log` con datos personales, su `seed.ts` carga en una base vacía, y sus rutas llaman a `requireSession` y `audit.emit`.
 
@@ -419,7 +419,7 @@ El sistema corre en **una sola máquina (la laptop de la demo)** con Docker. Los
 | `mail`: Mailpit | `sires-net` | 172.28.0.30 | 1025/TCP (SMTP), 8025/TCP (web) | `127.0.0.1:1025` y `127.0.0.1:8025` |
 | Navegador del estudiante o del Ente | Misma LAN, o la propia laptop | Cualquiera | — | — |
 
-Los documentos cifrados se guardan en un volumen de Docker montado en `app` (`/app/storage`); no es un equipo de red, así que se dibuja como almacenamiento conectado a `app` o se anota junto a él.
+Hay tres volúmenes de Docker: los documentos cifrados en `app` (`/app/storage`), los datos de PostgreSQL en `db` y los correos de Mailpit en `mail` (`/data`, para que la huella anclada en la Contraloría no se pierda al reiniciar). No son equipos de red: se dibujan como almacenamiento conectado a su contenedor o se anotan junto a él.
 
 ### 12.3 Conexiones
 
