@@ -180,7 +180,7 @@ Prob.: probabilidad. Imp.: impacto. Los controles (CTL) se justifican en la secc
 |---|---|---|---|---|---|---|---|
 | CTL-24 | Los correos no llevan datos sensibles ni adjuntos, solo el estado y un enlace a la aplicación | AM-30 | M1017 Formación de usuarios (apoyo) | Si la universidad nunca envía datos ni adjuntos, un correo que sí los trae es sospechoso. Además, un correo interceptado no filtra nada | Ninguno | RF-26 | Andrea |
 | CTL-25 | `.env` fuera del repositorio; `.env.example` sin valores reales | AM-31 | M1022 | Las claves de sesión, de cifrado y de la bitácora (A8) dan acceso a todo. Mantenerlas fuera de Git es la medida más barata posible | Ninguno | RNF-09 | Jeancarlo |
-| CTL-26 | Dependencias con versión fijada en el lockfile; solo las aprobadas en la Fase 0 | AM-32 | M1051 Actualizar software | Fijar versiones evita que una actualización maliciosa entre sola. Limitar las dependencias reduce la superficie | Bajo | RNF-10 | Jeancarlo |
+| CTL-26 | Dependencias con versión fijada en el lockfile (`--frozen-lockfile`); solo las aprobadas en la Fase 0. Si aun así entra una maliciosa, se limita lo que puede hacer: el token del CI solo lee el repositorio y el contenedor de la app no corre como root | AM-32 | M1051 Actualizar software; M1026 Gestión de cuentas privilegiadas | Fijar versiones evita que una actualización maliciosa entre sola. Limitar las dependencias reduce la superficie. Quitar privilegios al CI y al contenedor no cuesta nada y evita que una dependencia comprometida escriba en el repo o escale dentro del contenedor (T1611) | Bajo | RNF-10 | Jeancarlo |
 
 ## 7. Detección
 
@@ -235,7 +235,7 @@ Prevenir no basta: hay que saber cuándo lo intentan. Cada evento se registra en
 | R-08 | El OTP es fijo (`123456`) y todas las cuentas del seed comparten contraseña | Facilita la demo; los datos son ficticios | Antes de cualquier uso real: OTP por TOTP y contraseñas propias |
 | R-09 | La aplicación se conecta a la base con el usuario dueño, que puede desactivar el trigger | La cadena y el anclaje en terceros (CTL-19) detectan la alteración igual | En producción: usuario de mínimo privilegio sin permiso sobre triggers |
 | R-10 | Quien controla la base y el servidor puede reescribir sin ser detectado lo ocurrido **después del último anclaje** | La ventana es de un día como máximo, y los eventos de cada título quedan sellados al remitirlo al SNIESE, que es lo que más importa proteger | Si se observa abuso: anclar también en cada firma |
-| R-11 | En el prototipo, la copia del SNIESE vive en el esquema `sniese_sim` de la misma base, así que no es realmente independiente; la de la Contraloría sí está fuera de la base (en Mailpit, otro contenedor) | El SNIESE es simulado (SU-04). Con el SNIESE real, su copia está en otra institución | Al conectar el SNIESE real |
+| R-11 | En el prototipo, la copia del SNIESE vive en el esquema `sniese` de la misma base, así que no es realmente independiente; la de la Contraloría sí está fuera de la base (en Mailpit, otro contenedor) | El SNIESE es simulado (SU-04). Con el SNIESE real, su copia está en otra institución | Al conectar el SNIESE real |
 
 ## 10. Requisitos que propone este análisis
 

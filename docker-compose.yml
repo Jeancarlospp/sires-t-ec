@@ -1,0 +1,72 @@
+# SIRES-T EC: base de datos, correo y aplicación en la red sires-net (plan, secciones 6 y 12).
+# La base y Mailpit se publican solo en 127.0.0.1: desde otra máquina de la red no se alcanzan
+# y lo único expuesto a la LAN es la aplicación en el puerto 3000 (M1035, sección 12.3 del plan).
+name: sires-t-ec
+
+services:
+  db:
+    image: postgres:17
+    container_name: sires-db
+    environment:
+      POSTGRES_USER: sires
+      POSTGRES_PASSWORD: sires
+      POSTGRES_DB: sires
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sires -d sires"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    networks:
+      sires-net:
+        ipv4_address: 172.28.0.20
+
+  mail:
+    image: axllent/mailpit
+    container_name: sires-mail
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+    networks:
+      sires-net:
+        ipv4_address: 172.28.0.30
+
+  app:
+    build: .
+    container_name: sires-app
+    profiles: ["app"]
+    ports:
+      - "3000:3000"
+    env_file:
+      - path: .env
+        required: false
+    # environment gana sobre env_file: dentro de Docker se usan los nombres de servicio
+    environment:
+      DATABASE_URL: postgres://sires:sires@db:5432/sires
+      SMTP_URL: smtp://mail:1025
+      MAILPIT_API: http://mail:8025
+    volumes:
+      - storage:/app/storage
+    depends_on:
+      db:
+        condition: service_healthy
+      mail:
+        condition: service_started
+    networks:
+      sires-net:
+        ipv4_address: 172.28.0.10
+
+networks:
+  sires-net:
+    name: sires-net
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
+          gateway: 172.28.0.1
+
+volumes:
+  db-data:
+  storage:

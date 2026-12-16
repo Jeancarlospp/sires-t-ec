@@ -138,7 +138,7 @@ Si Docker no levanta, avisa ya. El respaldo es una base gratis en Neon o Supabas
 | `pnpm db:seed` | Carga `lib/contracts/seed.ts` y el `seed.ts` de cada módulo |
 | `pnpm db:reset` | Borra volúmenes, levanta, aplica esquemas, carga datos, vacía `storage/` y borra los correos de Mailpit (si no, las huellas ancladas de una base anterior darían falsas alarmas de fraude) |
 | `pnpm dev` | App en `localhost:3000` |
-| `pnpm check` | Lint, tipos y build |
+| `pnpm check` | Lint, tipos, pruebas y build |
 | `pnpm demo` | `db:reset` y luego `docker compose --profile app up --build`: base, correo y app en contenedores, como en el diagrama de red |
 
 | Tema | Decisión |
@@ -252,8 +252,9 @@ export const apiError = (codigo: CodigoError, mensaje: string) =>
 | `est.elena` | Trámite `EN_VERIFICACION` con 4 intentos usados | E3, quinto intento → `ATENCION_PRESENCIAL` |
 | `est.fabian` | Trámite `TITULO_EMITIDO` | E4, SNIESE observa o cae |
 | `est.gaby` | Trámite `APROBADA` por `ente.mixto` | E5, separación de funciones |
+| `est.hugo` | Trámite `CERRADA`, nunca aprobado, con el título huérfano | E8, conciliación |
 
-Además: las cuentas del Ente de la sección 4 y 2 carreras. Para la conciliación, el `seed.ts` de Solano incluye **un título "huérfano"**: firmado y numerado, pero cuyo trámite nunca fue aprobado. Simula un título insertado por una puerta trasera; la conciliación debe marcarlo (como la atención sin turno que se sembró en la ANT).
+Además: las cuentas del Ente de la sección 4 y 2 carreras. Para la conciliación, el `seed.ts` de Solano incluye **un título "huérfano"** en el trámite de `est.hugo`: firmado y numerado, pero cuyo trámite (`CERRADA`) nunca fue aprobado. Va en un trámite propio y en estado final para que ningún flujo de la demo lo apruebe por accidente. Simula un título insertado por una puerta trasera; la conciliación debe marcarlo (como la atención sin turno que se sembró en la ANT).
 
 ## 8. Responsabilidades por persona
 
@@ -298,7 +299,7 @@ Su primera tarea es `tramites.setEstado`, porque todos lo llaman.
 | 1 | `tramites.setEstado` con `TRANSICIONES`, historial y `audit.emit`. `POST /api/tramites`: recibe solo el id de la carrera y los documentos; los datos personales y académicos se leen de `academico` en el servidor, nunca del formulario (CTL-07). Comprueba RN-01 con `academico.requisitos` y RN-08, asigna código único, `ENVIADA`. Cada consulta o descarga de un expediente por el Ente llama a `audit.emit` (CTL-20). Carga de documentos con `archivos.guardar`. `GET /api/tramites/:id` solo para el titular o el Ente (`ACCESO_DENEGADO`, RF-02). Validación de cédula (RF-09) |
 | 2 | Bandeja por antigüedad (RF-08). Tomar trámite. Lista de control: no se aprueba con ítems pendientes (RF-10). Observaciones por documento (RF-11). Reenvío con todas respondidas (RF-12); al quinto intento no conforme, `ATENCION_PRESENCIAL` (RF-35). Paneles `/ente/bandeja` y `/ente/tramites/[id]` |
 
-**También:** `tramites.listarParaConciliar()` de solo lectura para la conciliación de Kenned. **Convención de la bitácora:** todo cambio de estado, incluida la creación del trámite, llama a `audit.emit` con `tipo: "tramite.estado_cambiado"` y `datos: { a: "<ESTADO>" }`, y con el `actorId` de quien lo hizo. Sin esto, la conciliación marca el trámite como cambiado por fuera de la aplicación.
+**También:** `tramites.listarParaConciliar()` de solo lectura para la conciliación de Kenned. **Convención de la bitácora:** todo cambio de estado, incluida la creación del trámite, llama a `audit.emit` con `tipo: EVENTOS.ESTADO_CAMBIADO` (`"tramite.estado_cambiado"`) y `datos: { de: "<ESTADO ANTERIOR>", a: "<ESTADO>" }`, y con el `actorId` de quien lo hizo. Sin esto, la conciliación marca el trámite como cambiado por fuera de la aplicación.
 
 **Listo cuando:** un trámite va de `ENVIADA` a `APROBADA` pasando por una observación, y el quinto intento de `est.elena` termina en atención presencial.
 
@@ -309,7 +310,7 @@ Su primera tarea es `tramites.setEstado`, porque todos lo llaman.
 | 1 | Acta consolidada (con RN-03, desde `academico.datosActa`) y título en PDF con `pdf-lib` (RF-13). Número de título único (RF-15). SHA-256 de cada PDF (RF-16). `emision.verificarIntegridad`. Documentos firmados inmutables (RN-09) |
 | 2 | Firma: claves RSA y certificados de prueba en el seed, con la clave privada guardada cifrada con `cripto.cifrar` (CTL-16); se firma el SHA-256 con `jose`. Exige reautenticación, certificado vigente y no revocado (`CERTIFICADO_INVALIDO`), y que el firmante no sea quien aprobó (`SEGREGACION_FUNCIONES_VIOLADA`). Con todo firmado, `TITULO_EMITIDO`. Entrega: habilitar solo con registro (`REGISTRO_SNIESE_REQUERIDO`, RN-05); confirmar → `FINALIZADA`. Panel `/ente/emision` |
 
-**También:** `emision.listarParaConciliar()` de solo lectura (solo la versión vigente de cada título) y el título huérfano en su `seed.ts` (sección 7.5), insertado **sin** llamar a `audit.emit`. **Convención de la bitácora:** cada firma llama a `audit.emit` con `tipo: "emision.titulo_firmado"` y el `actorId` del firmante. El número de título termina en un correlativo (`TIT-2026-000001`) para que la conciliación detecte saltos.
+**También:** `emision.listarParaConciliar()` de solo lectura (solo la versión vigente de cada título) y el título huérfano en su `seed.ts` (sección 7.5), insertado **sin** llamar a `audit.emit`. **Convención de la bitácora:** cada firma llama a `audit.emit` con `tipo: EVENTOS.TITULO_FIRMADO` (`"emision.titulo_firmado"`) y el `actorId` del firmante. El número de título termina en un correlativo (`TIT-2026-000001`) para que la conciliación detecte saltos.
 
 **Listo cuando:** `firmante1` firma, `firmante2` y `ente.mixto` son rechazados, un PDF modificado falla la integridad y no se entrega sin registro.
 
@@ -449,7 +450,7 @@ docker network inspect sires-net --format "{{range .Containers}}{{.Name}} {{.IPv
 docker compose ps
 ```
 
-El primer comando debe mostrar `app`, `db` y `mail` con las IP de la tabla 12.2, y el segundo, los puertos publicados. Si algo no coincide, se corrige el diagrama, no el sistema.
+El primer comando debe mostrar `sires-app`, `sires-db` y `sires-mail` (los contenedores de `app`, `db` y `mail`) con las IP de la tabla 12.2, y el segundo, los puertos publicados. Si algo no coincide, se corrige el diagrama, no el sistema.
 
 ### 12.5 Lo que esto exige en la Fase 0 (Jeancarlo)
 

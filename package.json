@@ -1,0 +1,60 @@
+{
+  "name": "sires-t-ec",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "tsx --test \"lib/**/*.test.ts\"",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "db:up": "docker compose up -d --wait db mail",
+    "db:push": "drizzle-kit push --force && tsx --env-file-if-exists=.env scripts/db/aplicar-sql.ts",
+    "db:seed": "tsx --env-file-if-exists=.env scripts/db/seed.ts",
+    "db:reset": "tsx scripts/db/reset.ts",
+    "demo": "pnpm db:reset && docker compose --profile app up --build"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.9.0",
+    "@hookform/resolvers": "^7.0.20",
+    "@node-rs/argon2": "^2.2.2",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.5.2",
+    "date-fns": "^4.4.0",
+    "drizzle-orm": "^0.45.4",
+    "input-otp": "^1.5.0",
+    "jose": "^6.3.1",
+    "lucide-react": "^1.92.0",
+    "next": "16.5.2",
+    "next-themes": "^0.4.6",
+    "nodemailer": "^10.6.7",
+    "pdf-lib": "^1.17.1",
+    "postgres": "^4.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-hook-form": "^7.93.0",
+    "shadcn": "^4.24.1",
+    "sonner": "^2.0.8",
+    "tw-animate-css": "^1.5.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^20",
+    "@types/nodemailer": "^8.0.2",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "drizzle-kit": "^0.31.11",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.2",
+    "tailwindcss": "4.3.3",
+    "tsx": "^4.23.16",
+    "typescript": "^5"
+  },
+  "packageManager": "pnpm@12.26.0"
+}
