@@ -229,11 +229,11 @@ export const emision = {
   },
 
   async listarParaConciliar() {
-    const titulos = emisionEnMemoria()
-      ? documentosDemo().flatMap(({ tramiteId, numero, firmadoPor }) =>
-        numero ? [{ tramiteId, numeroTitulo: numero, firmadoPor }] : [])
-      : await titulosVigentes();
-    const estados = await tramites.listarParaConciliar();
+    if (emisionEnMemoria()) {
+      return documentosDemo().flatMap(({ tramiteId, numero, firmadoPor }) =>
+        numero ? [{ tramiteId, numeroTitulo: numero, firmadoPor, entregado: false }] : []);
+    }
+    const [titulos, estados] = await Promise.all([titulosVigentes(), tramites.listarParaConciliar()]);
     const entregados = new Set(estados.filter((t) => t.estado === "ENTREGADA" || t.estado === "FINALIZADA")
       .map((t) => t.tramiteId));
     return titulos.map((t) => ({ ...t, entregado: entregados.has(t.tramiteId) }));
