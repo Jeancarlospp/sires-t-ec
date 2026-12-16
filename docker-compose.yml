@@ -27,6 +27,13 @@ services:
   mail:
     image: axllent/mailpit
     container_name: sires-mail
+    # Mailpit guarda los correos en disco: la copia de la huella que recibe la
+    # Contraloría (testigo externo de la bitácora, CTL-19) no se pierde si alguien
+    # reinicia el contenedor. `pnpm db:reset` la borra a propósito (down -v).
+    environment:
+      MP_DATABASE: /data/mailpit.db
+    volumes:
+      - mail-data:/data
     ports:
       - "127.0.0.1:1025:1025"
       - "127.0.0.1:8025:8025"
@@ -69,4 +76,5 @@ networks:
 
 volumes:
   db-data:
+  mail-data:
   storage:
