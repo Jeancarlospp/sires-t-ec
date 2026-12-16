@@ -135,7 +135,7 @@ Si Docker no levanta, avisa ya. El respaldo es una base gratis en Neon o Supabas
 | `pnpm db:up` | Levanta PostgreSQL (5434) y Mailpit (SMTP 1025, web 8025) |
 | `pnpm db:push` | Aplica los `schema.ts` con Drizzle y luego los `.sql` de `lib/*/sql/` (triggers) |
 | `pnpm db:seed` | Carga `lib/contracts/seed.ts` y el `seed.ts` de cada módulo |
-| `pnpm db:reset` | Borra volúmenes, levanta, aplica esquemas, carga datos y vacía `storage/` |
+| `pnpm db:reset` | Borra volúmenes, levanta, aplica esquemas, carga datos, vacía `storage/` y borra los correos de Mailpit (si no, las huellas ancladas de una base anterior darían falsas alarmas de fraude) |
 | `pnpm dev` | App en `localhost:3000` |
 | `pnpm check` | Lint, tipos y build |
 | `pnpm demo` | `db:reset` y luego `docker compose --profile app up --build`: base, correo y app en contenedores, como en el diagrama de red |
@@ -146,14 +146,14 @@ Si Docker no levanta, avisa ya. El respaldo es una base gratis en Neon o Supabas
 | Esquemas | `identidad`, `academico`, `tramites`, `emision`, `sniese`, `notificaciones` y `auditoria` |
 | Archivos | En `storage/`, **siempre cifrados** con AES-256-GCM; la base guarda el id, el SHA-256 y los metadatos |
 | Migraciones | No se suben. Jeancarlo corre `pnpm db:reset` después de cada merge |
-| Variables (`.env.example`) | `DATABASE_URL=postgres://sires:sires@localhost:5434/sires`, `SESSION_SECRET`, `ARCHIVOS_KEY`, `AUDIT_KEY` (HMAC de la bitácora, nunca en la base), `DEMO_MODE=true` (habilita las rutas de demo), `DEMO_FECHA=2026-12-16`, `SMTP_URL=smtp://localhost:1025`, `APP_URL=http://localhost:3000`, `NEXT_PUBLIC_USE_MOCKS=true` |
+| Variables (`.env.example`) | `DATABASE_URL=postgres://sires:sires@localhost:5434/sires`, `SESSION_SECRET`, `ARCHIVOS_KEY`, `CONTRALORIA_CORREO=contraloria@control.test` (testigo externo de la bitácora), `MAILPIT_API=http://localhost:8025` (en Docker, `http://mail:8025`), `DEMO_MODE=true` (habilita las rutas de demo), `DEMO_FECHA=2026-12-16`, `SMTP_URL=smtp://localhost:1025`, `APP_URL=http://localhost:3000`, `NEXT_PUBLIC_USE_MOCKS=true` |
 
 Reglas que garantiza la base:
 
 - **Trámites (Pablo):** un solo trámite activo por estudiante y carrera (RN-08); código único (RF-07).
 - **Emisión (Solano):** número de título único (RF-15); documentos firmados sin `UPDATE` (RN-09).
 - **SNIESE (Alex):** clave de idempotencia por trámite; un solo registro por título (RNF-20).
-- **Auditoría (Kenned):** trigger que rechaza `UPDATE` y `DELETE`; cada fila guarda el hash de la anterior (RNF-08).
+- **Auditoría (Kenned):** trigger que rechaza `UPDATE` y `DELETE`; cada fila guarda el hash de la anterior (RNF-08). La huella se ancla fuera de la base (CTL-19 del modelo de amenazas).
 
 ## 7. Contratos compartidos
 
@@ -219,13 +219,14 @@ export const apiError = (codigo: CodigoError, mensaje: string) =>
 | Función | Dueño | La usan |
 |---|---|---|
 | `audit.emit({ tramiteId?, tipo, actorId, resultado, origen, datos? })` | Kenned | Todos |
+| `audit.huellaActual()` → `{ secuencia, hash }` | Kenned | Alex (la incluye en cada remisión al SNIESE) |
 | `archivos.guardar({ contenido, nombre, mime, propietarioId })` → `{ archivoId, sha256 }`; `archivos.leer(archivoId)` | Kenned | Pablo, Solano |
 | `cripto.cifrar(datos)` y `cripto.descifrar(datos)` (AES-256-GCM) | Kenned | Solano (claves privadas de firma, CTL-16) |
 | `identidad.requireSession(req, permisos?)` → `Sesion { usuarioId, rol, permisos, mfa }`; `identidad.reautenticacionVigente(sesion)` | Alex | Todas las rutas; Solano |
 | `academico.estudiante(usuarioId)`; `academico.requisitos(estudianteId, carreraId)` → `{ cumple, pendientes[] }`; `academico.datosActa(estudianteId, carreraId)` | Andrea | Pablo, Solano |
 | `tramites.crear`, `tramites.get`, `tramites.setEstado(id, estado, actorId, motivo?)`, `tramites.datosVerificados(id)`, `tramites.aprobadoPor(id)` | Pablo | Todos |
 | `emision.documentosDe(tramiteId)`; `emision.verificarIntegridad(documentoId)` | Solano | Alex, Jeancarlo |
-| `sniese.remitir(tramiteId, actorId)`; `sniese.estado(tramiteId)` → `{ numeroRegistro?, fechaRegistro?, pendiente }` | Alex | Solano |
+| `sniese.remitir(tramiteId, actorId)`; `sniese.estado(tramiteId)` → `{ numeroRegistro?, fechaRegistro?, pendiente }`; `sniese.huellasRecibidas()` → `[{ secuencia, hash, recibidaEn }]` (las que guardó el simulador) | Alex | Solano; Kenned (verificador) |
 | `notificaciones.enviar({ usuarioId, tipo, tramiteId })` (sin datos sensibles ni adjuntos, RF-26) | Andrea | Pablo, Alex, Solano |
 | `hoy()` | Jeancarlo en `lib/contracts` | Todos |
 
@@ -238,7 +239,7 @@ export const apiError = (codigo: CodigoError, mensaje: string) =>
 | Trámites (Pablo) | `POST /api/tramites`, `GET /api/tramites/mis`, `GET /api/tramites/:id`, `POST /api/tramites/:id/documentos`, `GET /api/tramites` (bandeja), `POST /api/tramites/:id/tomar`, `PUT /api/tramites/:id/checklist`, `POST /api/tramites/:id/observaciones`, `POST /api/tramites/:id/aprobar`, `POST /api/tramites/:id/reenviar` |
 | Emisión y entrega (Solano) | `POST /api/emision/:tramiteId`, `POST /api/emision/documentos/:id/firmar`, `GET /api/emision/documentos/:id`, `GET /api/emision/documentos/:id/integridad`, `POST /api/entrega/:tramiteId/habilitar`, `POST /api/entrega/:tramiteId/confirmar` |
 | Académico y notificaciones (Andrea) | `GET /api/academico/mis-carreras`, `GET /api/notificaciones` |
-| Auditoría (Kenned) | `GET /api/auditoria/eventos?tramiteId=`, `GET /api/auditoria/verificar`, `POST /api/auditoria/demo/alterar` |
+| Auditoría (Kenned) | `GET /api/auditoria/eventos?tramiteId=`, `GET /api/auditoria/verificar`, `POST /api/auditoria/anclar` (cierre del día), `POST /api/auditoria/demo/alterar` (`{ modo: "simple" | "recalcular" }`) |
 
 ### 7.5 Datos de prueba
 
@@ -281,7 +282,7 @@ Además: las cuentas del Ente de la sección 4 y 2 carreras.
 | Bloque | Entregables |
 |---|---|
 | 1 | Login con cédula y contraseña (Argon2id, RNF-03). El login responde lo mismo si la cédula no existe o si la contraseña es incorrecta (CTL-05). El Ente además pasa un OTP que vence a los 5 minutos y admite 3 intentos; sin él, `MFA_REQUERIDO` (RNF-04). Bloqueo **temporal** tras 5 fallos durante 15 minutos (RNF-05). Sesión en cookie `httpOnly`, `SameSite=Lax`, firmada con `jose`, nueva en cada inicio de sesión e invalidada al salir (CTL-04). Registrar `login_fallido`, `otp_fallido` y `cuenta_bloqueada` en la bitácora. `identidad.requireSession`, `reautenticacionVigente` y `proxy.ts` que exige sesión en `/ente/*` y `/api/*` salvo login. Usuarios del seed |
-| 2 | Puerto `RegistroSniese` con adaptador `simulador` (RNF-23). `sniese.remitir` valida campos, guarda constancia y encola con clave de idempotencia. El simulador responde según su modo: registra (número y fecha), observa (motivo) o está caído; todo dice "SIMULADO". `POST /api/sniese/procesar` reintenta la cola sin duplicar. Con registro, pasa a `REGISTRADA` y `LISTA_PARA_ENTREGA`. Panel `/ente/sniese` con envíos y selector de modo |
+| 2 | Puerto `RegistroSniese` con adaptador `simulador` (RNF-23). `sniese.remitir` valida campos, agrega a los datos la huella de la bitácora (`audit.huellaActual()`), guarda constancia y encola con clave de idempotencia. El simulador guarda la huella recibida y la expone con `sniese.huellasRecibidas()` (CTL-19). El simulador responde según su modo: registra (número y fecha), observa (motivo) o está caído; todo dice "SIMULADO". `POST /api/sniese/procesar` reintenta la cola sin duplicar. Con registro, pasa a `REGISTRADA` y `LISTA_PARA_ENTREGA`. Panel `/ente/sniese` con envíos y selector de modo |
 
 **Listo cuando:** sin OTP no entra nadie del Ente, el sexto intento se bloquea, y con el simulador caído el envío queda en cola y se registra una sola vez al levantarlo.
 
@@ -322,10 +323,10 @@ Todos llaman a `audit.emit` y `archivos.guardar`, así que sus versiones simples
 | Bloque | Entregables |
 |---|---|
 | Fase 0 | Borrador corto de `01-docs/modelo-amenazas.md` con MITRE ATT&CK: activos, atacantes, técnicas por paso del flujo y mitigaciones enlazadas con RF y RNF (RNF-14) |
-| 1 | Primeros 20 minutos: `audit.emit` y `archivos.guardar` funcionando. Luego la bitácora (RF-29): usuario, acción, fecha, origen y resultado, sin datos personales en claro, con `prevHash` y `hash` calculados con **HMAC-SHA256 y `AUDIT_KEY`** (CTL-19), y trigger que rechaza `UPDATE` y `DELETE` (RNF-08). `lib/cripto` con AES-256-GCM e IV aleatorio (RNF-02). Análisis en `archivos.guardar`: *magic bytes*, tamaño, EICAR y PDF con `/JavaScript`, `/JS`, `/Launch`, `/OpenAction` o `/EmbeddedFile` → `ARCHIVO_RECHAZADO` (RNF-07) |
-| 2 | `GET /api/auditoria/verificar` dice si la cadena está íntegra o en qué evento se rompe. `POST /api/auditoria/demo/alterar` desactiva el trigger, cambia un evento y lo reactiva; solo existe con `DEMO_MODE=true`, exige el permiso `auditar` y queda registrado (CTL-18). Panel `/ente/auditoria`. `scripts/seguridad/acceso.ts`: cada ruta sin sesión (401), con permiso equivocado (403) y con el trámite de otro estudiante (403) (RNF-06) |
+| 1 | Primeros 20 minutos: `audit.emit` y `archivos.guardar` funcionando. Luego la bitácora (RF-29): usuario, acción, fecha, origen y resultado, sin datos personales en claro, con `prevHash` y `hash` SHA-256 del JSON canónico, `audit.huellaActual()`, y trigger que rechaza `UPDATE` y `DELETE` (RNF-08). `lib/cripto` con AES-256-GCM e IV aleatorio (RNF-02). Análisis en `archivos.guardar`: *magic bytes*, tamaño, EICAR y PDF con `/JavaScript`, `/JS`, `/Launch`, `/OpenAction` o `/EmbeddedFile` → `ARCHIVO_RECHAZADO` (RNF-07) |
+| 2 | **Anclaje (CTL-19):** `POST /api/auditoria/anclar` envía la huella del cierre del día por correo a `CONTRALORIA_CORREO` y registra el anclaje como evento. `GET /api/auditoria/verificar` recalcula la cadena, dice si está íntegra o en qué evento se rompe, y la compara con las huellas de los terceros: las de la Contraloría leídas de la API de Mailpit y las del SNIESE con `sniese.huellasRecibidas()`; si no coinciden, registra `anclaje_no_coincide` y lo muestra como posible fraude. `POST /api/auditoria/demo/alterar` en dos modos: `simple` (cambia un evento) y `recalcular` (cambia un evento y recalcula toda la cadena); solo existe con `DEMO_MODE=true`, exige el permiso `auditar` y queda registrado (CTL-18). Panel `/ente/auditoria`. `scripts/seguridad/acceso.ts`: cada ruta sin sesión (401), con permiso equivocado (403) y con el trámite de otro estudiante (403) (RNF-06) |
 
-**Listo cuando:** la cadena detecta un evento alterado, EICAR se rechaza y el script de acceso da 100 % de rechazos.
+**Listo cuando:** la cadena detecta un evento alterado, una cadena alterada y recalculada se detecta por no coincidir con la huella anclada, EICAR se rechaza y el script de acceso da 100 % de rechazos.
 
 ## 9. Merges
 
@@ -357,7 +358,7 @@ Cada escenario lo prueba alguien que no lo programó.
 | E5 | Firma y separación | `firmante2` → `CERTIFICADO_INVALIDO`; `ente.mixto` firma lo que aprobó → `SEGREGACION_FUNCIONES_VIOLADA`; un PDF modificado falla la integridad | Andrea |
 | E6 | Acceso indebido | Ana pide el trámite de Carla → 403; `verificador1` sin OTP no entra; el sexto intento se bloquea; script de acceso | Jeancarlo |
 | E7 | Archivo malicioso | EICAR y PDF con JavaScript → `ARCHIVO_RECHAZADO` | Alex |
-| E8 | Bitácora | `auditor1` verifica la cadena; se pulsa "alterar" y señala el evento roto | Pablo |
+| E8 | Bitácora | `auditor1` verifica la cadena (íntegra y coincide con las huellas del SNIESE y de la Contraloría). "Alterar simple": la cadena se rompe. "Alterar y recalcular": la cadena parece íntegra, pero no coincide con la huella anclada y se marca posible fraude | Pablo |
 
 **Antes del congelamiento (19:50), cada persona revisa:** sin errores en consola, sin `console.log` con datos personales, su `seed.ts` carga en una base vacía, y sus rutas llaman a `requireSession` y `audit.emit`.
 
@@ -421,6 +422,7 @@ Cada flecha del diagrama es una fila de esta tabla.
 | C3 | `app` 172.28.0.10 | `db` 172.28.0.20 | 5432/TCP | Datos (por nombre de servicio `db`) |
 | C4 | `app` 172.28.0.10 | `mail` 172.28.0.30 | 1025/TCP | Envío de notificaciones (RF-26) |
 | C5 | Navegador en la propia laptop | `mail` (127.0.0.1:8025) | 8025/TCP | Ver los correos enviados durante la demo |
+| C6 | `app` 172.28.0.10 | `mail` 172.28.0.30 | 8025/TCP (API HTTP de Mailpit) | El verificador de la bitácora lee las huellas que se enviaron a la Contraloría |
 
 **Control de seguridad que sí está implementado y se puede marcar en el diagrama:** la base de datos y Mailpit se publican solo en `127.0.0.1`, así que desde otra máquina de la red no se alcanzan; lo único expuesto a la LAN es la aplicación en el puerto 3000. Esto es reducción de la superficie de ataque frente a MITRE ATT&CK T1190 y T1133 (servicios remotos expuestos), mitigación M1035 (limitar el acceso a recursos por la red).
 

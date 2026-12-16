@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | 0.2 (borrador revisado) |
+| Versión | 0.3 (bitácora con anclaje en terceros) |
 | Fecha | 2026-12-16 |
 | Responsable | Kenned |
 | Base | [requisitos.md](requisitos.md) v0.5 y [plan-de-trabajo.md](plan-de-trabajo.md) |
@@ -45,7 +45,8 @@ Las amenazas sobre una infraestructura de producción se mencionan solo cuando c
 | A5 | Cuentas del Ente Universitario | Control de acceso | El atacante actúa como funcionario: aprueba, firma, remite | Alto |
 | A6 | Estado del trámite y registro SNIESE | Integridad | Títulos entregados sin registro o trámites cerrados sin motivo | Medio |
 | A7 | Disponibilidad del servicio | Disponibilidad | Se incumple el plazo legal de 45 días (RN-04) | Medio |
-| A8 | Secretos del servidor (`.env`: claves de sesión, de cifrado y de la bitácora) | Confidencialidad | Con ellos se pueden fabricar sesiones, descifrar documentos y falsificar la bitácora | Alto |
+| A8 | Secretos del servidor (`.env`: claves de sesión y de cifrado) | Confidencialidad | Con ellos se pueden fabricar sesiones y descifrar documentos y claves de firma | Alto |
+| A9 | Huellas de la bitácora ancladas en terceros (MINEDEC - SNIESE y Contraloría) | Integridad y disponibilidad | Si se pierden, la bitácora vuelve a depender solo de la universidad | Medio |
 
 ## 4. Atacantes
 
@@ -55,7 +56,7 @@ Las amenazas sobre una infraestructura de producción se mencionan solo cuando c
 | AT2 | Funcionario del Ente malintencionado o sobornado; incluye a quien administra la base de datos | Cuenta legítima del Ente, o acceso directo a PostgreSQL | Alta: venta de títulos | Media; conoce el proceso |
 | AT3 | Atacante externo oportunista | Ninguno; internet o la red local | Media: robar datos, pedir rescate, revender accesos | Media o alta; usa herramientas automáticas |
 
-AT2 es el más peligroso para A1 y A4: no necesita "entrar", ya está dentro. Por eso varios controles (separación de funciones, bitácora con HMAC) apuntan a él y no a un atacante externo.
+AT2 es el más peligroso para A1 y A4: no necesita "entrar", ya está dentro. Por eso varios controles (separación de funciones, bitácora anclada en terceros) apuntan a él y no a un atacante externo.
 
 ## 5. Amenazas por paso del flujo
 
@@ -109,7 +110,7 @@ Prob.: probabilidad. Imp.: impacto. Los controles (CTL) se justifican en la secc
 
 | ID | Atacante | Técnica | Qué haría | Prob. | Imp. | Riesgo | Controles |
 |---|---|---|---|---|---|---|---|
-| AM-25 | AT2 | T1070 Eliminación de indicadores | Con acceso directo a la base, desactivar el trigger, borrar o cambiar los eventos que lo delatan y **recalcular la cadena** para ocultarlo | Media | Alto | **Alto** | CTL-19 |
+| AM-25 | AT2 | T1070 Eliminación de indicadores | Con acceso directo a la base, o también al servidor, desactivar el trigger, borrar o cambiar los eventos que lo delatan y **recalcular toda la cadena** para ocultarlo | Media | Alto | **Alto** | CTL-19 |
 | AM-26 | AT2 | T1213 Datos de repositorios de información | Consultar o descargar expedientes de estudiantes sin motivo, o en masa | Media | Medio | Medio | CTL-06, CTL-20 |
 | AM-27 | AT3 | T1005 Datos del sistema local | Copiar la carpeta de documentos o un respaldo | Baja | Alto | Medio | CTL-21 |
 | AM-28 | AT2, AT3 | T1005 | Leer registros (consola, bitácora) que contienen cédulas o nombres | Media | Medio | Medio | CTL-22 |
@@ -165,7 +166,7 @@ Prob.: probabilidad. Imp.: impacto. Los controles (CTL) se justifican en la secc
 | ID | Control | Amenaza | Mitigación | Por qué este control | Costo | Requisito | Dueño |
 |---|---|---|---|---|---|---|---|
 | CTL-18 | Las rutas de demo (modo del simulador SNIESE, alterar la bitácora) solo existen si `DEMO_MODE=true`, exigen un permiso del Ente y quedan registradas en la bitácora | AM-24 | M1042 Desactivar o quitar funciones | Son necesarias para la demo, pero en producción serían una puerta trasera. Apagarlas con una variable evita olvidar borrarlas | Muy bajo | RNF-06 | Kenned y Alex |
-| CTL-19 | Bitácora encadenada con **HMAC-SHA256**: cada evento guarda el HMAC del anterior, calculado con una clave (`AUDIT_KEY`) que está en el servidor y no en la base. Un trigger rechaza `UPDATE` y `DELETE`, y un verificador recalcula la cadena | AM-25 | M1022; M1041 | El trigger frena al usuario normal, pero quien administra la base puede desactivarlo. Con SHA-256 simple, ese mismo atacante podría recalcular toda la cadena después de alterarla y ocultarlo. Con HMAC necesita también la clave del servidor, que no tiene: la alteración queda **detectable** aunque controle la base | Bajo: misma lógica, otra función de hash | RF-29, RNF-08 | Kenned |
+| CTL-19 | **Cadena de huellas con anclaje en terceros.** Cada evento guarda el SHA-256 del anterior y un trigger rechaza `UPDATE` y `DELETE`. La huella de la cadena (secuencia y hash del último evento) se entrega a alguien de afuera en dos momentos: (1) **en cada remisión al SNIESE**, dentro de los datos del título, y (2) **al cierre del día**, por correo a la Contraloría. El verificador recalcula la cadena y la compara con cada huella anclada; si no coinciden, registra un posible fraude y avisa al auditor | AM-25 | M1029 Almacenamiento remoto de datos; M1022 | Tres capas para tres atacantes. El trigger frena al usuario normal. La cadena delata a quien altera un evento sin saber recalcular. El anclaje cubre al caso que importa: quien controla la base **y** el servidor puede recalcular toda la cadena, pero no puede cambiar la huella que ya tienen el MINEDEC o la Contraloría. Así la confianza no depende de un secreto que guarda la propia universidad, sospechosa en un fraude interno, y cualquier tercero puede verificar sin claves. Anclar en cada remisión sella el historial de cada título (quién aprobó y quién firmó) justo cuando sale de la universidad | Bajo: un hash por evento, una huella por remisión y un correo diario | RF-29, RNF-08 | Kenned; Alex incluye la huella en la remisión |
 | CTL-20 | La bitácora registra también las consultas y descargas de expedientes que hace el Ente, no solo los cambios | AM-26 | M1047 Auditoría | No impide mirar, pero hace que cada consulta quede a nombre de alguien (RN-07). Disuade la curiosidad y permite responder a un titular que pregunta quién vio sus datos (LOPDP) | Bajo: un `audit.emit` más por ruta de lectura | RF-29 | Kenned; Pablo y Solano lo llaman |
 | CTL-21 | Documentos cifrados en reposo con AES-256-GCM y un IV aleatorio por archivo | AM-27 | M1041 | Los documentos de respaldo (cédula, fotos, certificados) son lo más sensible para la LOPDP. Quien copie la carpeta o un respaldo solo obtiene datos ilegibles. GCM además detecta si alguien modificó el archivo cifrado | Bajo | RNF-02 | Kenned |
 | CTL-22 | La bitácora y los registros usan solo identificadores, nunca cédulas, nombres ni contenido de documentos | AM-28 | LOPDP (minimización, RNF-11) | Los registros se copian, se exportan y los lee más gente que la base. Si no tienen datos personales, filtrarlos no expone a nadie | Ninguno | RNF-11 | Todos |
@@ -193,7 +194,8 @@ Prevenir no basta: hay que saber cuándo lo intentan. Cada evento se registra en
 | `transicion_invalida` | AM-17 | Alguien llama la API para saltarse un paso |
 | `expediente_consultado`, `documento_descargado` | T1213 (AM-26) | Un funcionario que consulta muchos expedientes que no le corresponden |
 | `demo_ejecutada` | AM-24 | Uso de una ruta de demo fuera de la demo |
-| Resultado de `/api/auditoria/verificar`: cadena rota | T1070 (AM-25) | Alguien alteró la base directamente |
+| `cadena_rota` (resultado de `/api/auditoria/verificar`) | T1070 (AM-25) | Alguien alteró un evento directamente en la base |
+| `anclaje_no_coincide` (resultado de `/api/auditoria/verificar`) | T1070 (AM-25) | La cadena parece íntegra pero no coincide con la huella que tiene un tercero: alguien la alteró y la recalculó. Es el indicio más fuerte de fraude interno; se avisa al auditor |
 
 ## 8. Controles descartados o diferidos
 
@@ -212,6 +214,7 @@ Prevenir no basta: hay que saber cuándo lo intentan. Cada evento se registra en
 | Módulo de seguridad de hardware (HSM) o token para las claves de firma | Es la protección correcta para A2 en producción, pero en el prototipo las claves son ficticias y ya van cifradas (CTL-16) | Diferido a producción |
 | Limitación de tasa general contra denegación de servicio | Riesgo bajo en un prototipo local (AM-33) | Diferido; riesgo aceptado R-03 |
 | Escaneo de secretos y análisis de dependencias en el CI | Útil y barato, pero no cabe en el tiempo de hoy. CTL-25 y CTL-26 cubren lo básico | Diferido al siguiente sprint |
+| HMAC con clave en el servidor para la cadena de la bitácora | Se consideró en la versión 0.2. Con el anclaje en terceros (CTL-19) solo agregaría protección frente a quien accede a la base pero no al servidor, y solo entre dos anclajes. A cambio exige custodiar otra clave, que vive en el mismo servidor que administraría el atacante interno, e impide que un tercero verifique la cadena sin conocerla | Descartado: redundante con el anclaje |
 | Alertas automáticas en tiempo real | Los eventos ya se registran (sección 7); las reglas de alerta son trabajo de operación | Diferido |
 
 ## 9. Riesgos aceptados
@@ -226,7 +229,9 @@ Prevenir no basta: hay que saber cuándo lo intentan. Cada evento se registra en
 | R-06 | Un atacante puede bloquear 15 minutos la cuenta de un funcionario | Es el costo de CTL-02; un bloqueo corto no detiene el proceso | Si se observa abuso, bloquear por origen además de por cuenta |
 | R-07 | La respuesta del SNIESE no se autentica | En el prototipo el simulador vive dentro de la app y no hay red de por medio | Al conectar el SNIESE real: TLS mutuo o respuesta firmada |
 | R-08 | El OTP es fijo (`123456`) y todas las cuentas del seed comparten contraseña | Facilita la demo; los datos son ficticios | Antes de cualquier uso real: OTP por TOTP y contraseñas propias |
-| R-09 | La aplicación se conecta a la base con el usuario dueño, que puede desactivar el trigger | El HMAC de la bitácora (CTL-19) detecta la alteración igual | En producción: usuario de mínimo privilegio sin permiso sobre triggers |
+| R-09 | La aplicación se conecta a la base con el usuario dueño, que puede desactivar el trigger | La cadena y el anclaje en terceros (CTL-19) detectan la alteración igual | En producción: usuario de mínimo privilegio sin permiso sobre triggers |
+| R-10 | Quien controla la base y el servidor puede reescribir sin ser detectado lo ocurrido **después del último anclaje** | La ventana es de un día como máximo, y los eventos de cada título quedan sellados al remitirlo al SNIESE, que es lo que más importa proteger | Si se observa abuso: anclar también en cada firma |
+| R-11 | En el prototipo, la copia del SNIESE vive en el esquema `sniese_sim` de la misma base, así que no es realmente independiente; la de la Contraloría sí está fuera de la base (en Mailpit, otro contenedor) | El SNIESE es simulado (SU-04). Con el SNIESE real, su copia está en otra institución | Al conectar el SNIESE real |
 
 ## 10. Requisitos que propone este análisis
 
@@ -235,7 +240,7 @@ Prevenir no basta: hay que saber cuándo lo intentan. Cada evento se registra en
 | RNF-25 | Los permisos del Ente se separan por función (verificar, emitir, registrar, auditar). Quien aprobó un trámite no puede firmar su título, y nadie puede cambiar sus propios permisos | AM-18, AM-19 |
 | RNF-26 | Las claves de firma se custodian en un HSM o token del firmante y nunca salen de él | AM-21 |
 | RNF-27 | La firma de un documento exige reautenticación con el segundo factor | AM-20 |
-| RNF-28 | La integridad de la bitácora usa una clave que no está en la base de datos | AM-25 |
+| RNF-28 | La huella de la bitácora se ancla en terceros independientes: en cada remisión al SNIESE y al menos una vez al día ante un organismo de control | AM-25 |
 | RNF-29 | Las funciones de demostración no existen en un despliegue de producción | AM-24 |
 
 ## 11. Cómo se demuestra cada control
@@ -246,5 +251,5 @@ Prevenir no basta: hay que saber cuándo lo intentan. Cada evento se registra en
 | CTL-10 | E7: archivo malicioso |
 | CTL-14, CTL-15, CTL-16, CTL-17 | E5: firma y separación |
 | CTL-13 | E4: entregar sin registro da `REGISTRO_SNIESE_REQUERIDO` |
-| CTL-19 | E8: bitácora |
+| CTL-19 | E8: bitácora. Se altera un evento y la cadena se rompe; luego se altera y se recalcula toda la cadena, que parece íntegra, pero no coincide con la huella anclada y se detecta igual |
 | CTL-23 | Diagrama de red: la base y el correo solo escuchan en `127.0.0.1` |
