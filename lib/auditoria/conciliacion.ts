@@ -17,11 +17,12 @@
 //   tipo TIPO.CAMBIO_ESTADO y datos {"a": "<ESTADO>"} (Pablo).
 // - Toda firma de un título se registra con tipo TIPO.TITULO_FIRMADO (Solano).
 
+import { EVENTOS } from "@/lib/contracts/eventos";
 import type { EventoEncadenado } from "./cadena";
 
 export const TIPO = {
-  CAMBIO_ESTADO: "tramite.estado_cambiado",
-  TITULO_FIRMADO: "emision.titulo_firmado",
+  CAMBIO_ESTADO: EVENTOS.ESTADO_CAMBIADO,
+  TITULO_FIRMADO: EVENTOS.TITULO_FIRMADO,
 } as const;
 
 export interface TramiteConciliar {

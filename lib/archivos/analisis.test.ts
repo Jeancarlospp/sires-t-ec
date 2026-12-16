@@ -80,8 +80,48 @@ test("rechaza PDF cifrados, que no se pueden revisar", () => {
 
 test("no rechaza /OpenAction ni bytes al azar dentro de una imagen", () => {
   assert.equal(motivo(pdf("1 0 obj << /Type /Catalog /OpenAction [3 0 R /Fit] >> endobj")), "OK");
-  const imagen = pdf("4 0 obj << /Type /XObject /Subtype /Image /Filter /DCTDecode >>\nstream\n\xff\xd8 /JS /Launch \xff\xd9\nendstream\nendobj");
+  const datos = "\xff\xd8 /JS /Launch \xff\xd9";
+  const imagen = pdf(`4 0 obj << /Type /XObject /Subtype /Image /Filter /DCTDecode /Length ${datos.length} >>\nstream\n${datos}\nendstream\nendobj`);
   assert.equal(motivo(imagen), "OK");
+});
+
+test("acepta un flujo con /Length indirecto que se resuelve bien", () => {
+  const datos = "\xff\xd8 /JS /Launch \xff\xd9";
+  const imagen = pdf(
+    `4 0 obj << /Type /XObject /Subtype /Image /Length 5 0 R >>\nstream\n${datos}\nendstream\nendobj\n5 0 obj ${datos.length} endobj`,
+  );
+  assert.equal(motivo(imagen), "OK");
+});
+
+test("la palabra stream en una cadena o comentario no esconde contenido activo", () => {
+  const enCadena = pdf("2 0 obj << /Foo (x stream) /S /JavaScript /JS (app.alert(1)) /Bar (endstream) >> endobj");
+  assert.equal(motivo(enCadena), "PDF_CON_CONTENIDO_ACTIVO");
+  const enComentario = pdf("% stream\n2 0 obj << /S /Launch /F (cmd.exe) >> endobj\n% endstream");
+  assert.equal(motivo(enComentario), "PDF_CON_CONTENIDO_ACTIVO");
+});
+
+test("un supuesto flujo en un diccionario anidado o en un arreglo no oculta contenido activo", () => {
+  const anidado = pdf(
+    "1 0 obj << /Type /Catalog /OpenAction 2 0 R >> endobj\n2 0 obj << /X << /Length 34 >> stream\n/S /JavaScript /JS (app.alert(1))\nendstream >> endobj",
+  );
+  assert.equal(motivo(anidado), "PDF_CON_CONTENIDO_ACTIVO");
+  const enArreglo = pdf(
+    "2 0 obj [ << /Length 53 >> stream\n2 0 obj << /S /JavaScript /JS (x) >> endobj\nendstream ] endobj",
+  );
+  assert.equal(motivo(enArreglo), "PDF_CON_CONTENIDO_ACTIVO");
+});
+
+test("un objeto completo dentro de los datos de un flujo, con /Length correcto, se revisa", () => {
+  const interno = "2 0 obj << /S /JavaScript /JS (x) >> endobj";
+  const oculto = pdf(`3 0 obj << /Length ${interno.length} >> stream\n${interno}\nendstream endobj`);
+  assert.equal(motivo(oculto), "PDF_CON_CONTENIDO_ACTIVO");
+});
+
+test("un objeto escondido dentro de los datos declarados de un flujo se revisa", () => {
+  const escondido = pdf(
+    "1 0 obj << /Length 5 >> stream\nAAAAA\n2 0 obj << /S /JavaScript /JS (x) >> endobj\nendstream\nendobj",
+  );
+  assert.equal(motivo(escondido), "PDF_CON_CONTENIDO_ACTIVO");
 });
 
 test("nombreSeguro quita rutas y caracteres de control", () => {

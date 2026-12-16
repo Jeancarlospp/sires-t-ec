@@ -54,3 +54,35 @@ function rutaDe(directorio: string, archivoId: string): string {
   }
   return path.join(directorio, `${archivoId}.bin`);
 }
+
+// ---------- Metadatos cifrados ----------
+// El nombre original del archivo puede traer datos personales (por ejemplo
+// "cedula_juan_perez.pdf"), por eso los metadatos también van cifrados (CTL-21).
+
+export async function guardarMetadatos(
+  directorio: string,
+  archivoId: string,
+  objeto: unknown,
+  clave: Buffer,
+): Promise<void> {
+  const ruta = rutaMetaDe(directorio, archivoId);
+  await mkdir(directorio, { recursive: true });
+  await writeFile(ruta, cifrar(Buffer.from(JSON.stringify(objeto), "utf8"), clave), { flag: "wx" });
+}
+
+export async function leerMetadatos<T = unknown>(
+  directorio: string,
+  archivoId: string,
+  clave: Buffer,
+): Promise<T> {
+  const claro = descifrar(await readFile(rutaMetaDe(directorio, archivoId)), clave);
+  return JSON.parse(claro.toString("utf8")) as T;
+}
+
+/** Misma validación de UUID que `rutaDe`: impide path traversal. */
+function rutaMetaDe(directorio: string, archivoId: string): string {
+  if (!UUID.test(archivoId)) {
+    throw new Error("Identificador de archivo inválido");
+  }
+  return path.join(directorio, `${archivoId}.meta`);
+}

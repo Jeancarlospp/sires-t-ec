@@ -12,6 +12,7 @@
 // la recalculó (posible fraude interno). Si el tercero tiene una secuencia que
 // ya no existe, alguien borró los últimos eventos.
 
+import { EVENTOS } from "@/lib/contracts/eventos";
 import type { EventoEncadenado, Huella } from "./cadena";
 
 export type Testigo = "CONTRALORIA" | "SNIESE";
@@ -21,7 +22,7 @@ export interface HuellaAnclada extends Huella {
   ancladaEn: string;
 }
 
-export type ProblemaAnclaje = "EVENTO_ANCLADO_NO_EXISTE" | "HASH_NO_COINCIDE";
+export type ProblemaAnclaje = "EVENTO_ANCLADO_NO_EXISTE" | "HASH_NO_COINCIDE" | "ANCLAJE_PERDIDO";
 
 export interface DiferenciaAnclaje {
   testigo: Testigo;
@@ -87,6 +88,43 @@ export function compararConAnclajes(
     }
   }
   return diferencias;
+}
+
+/**
+ * Anclajes que la propia bitácora dice haber entregado al testigo y que el testigo ya no tiene
+ * (por ejemplo, se vació su buzón). Sin esto, borrar la copia externa dejaría una verificación
+ * "sin nada que comparar" (AM-25). Solo se llama con testigos que sí respondieron.
+ */
+export function anclajesPerdidos(
+  eventos: EventoEncadenado[],
+  anclajes: HuellaAnclada[],
+  testigo: Testigo,
+): DiferenciaAnclaje[] {
+  const tiene = new Set(
+    anclajes.filter((a) => a.testigo === testigo).map((a) => `${a.secuencia}:${a.hash}`),
+  );
+  const perdidos: DiferenciaAnclaje[] = [];
+  for (const e of eventos) {
+    if (e.tipo !== EVENTOS.ANCLAJE) continue;
+    let datos: { testigo?: unknown; secuencia?: unknown; hash?: unknown };
+    try {
+      datos = JSON.parse(e.datos);
+    } catch {
+      continue;
+    }
+    if (datos.testigo !== testigo) continue;
+    if (typeof datos.secuencia !== "number" || typeof datos.hash !== "string") continue;
+    if (tiene.has(`${datos.secuencia}:${datos.hash}`)) continue;
+    perdidos.push({
+      testigo,
+      secuencia: datos.secuencia,
+      tipo: "ANCLAJE_PERDIDO",
+      hashAnclado: datos.hash,
+      hashActual: null,
+      detalle: `La bitácora registra que se entregó la huella del evento ${datos.secuencia} a ${nombre(testigo)}, pero el testigo ya no la tiene: alguien borró la copia externa`,
+    });
+  }
+  return perdidos;
 }
 
 function base(anclaje: HuellaAnclada, hashActual: string | null) {

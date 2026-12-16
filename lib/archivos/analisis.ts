@@ -167,35 +167,134 @@ interface Flujo {
   datos: Buffer;
 }
 
-/** Separa el texto fuera de los flujos (los diccionarios) de los datos de cada flujo. */
+/**
+ * Separa el texto que se revisa (diccionarios y todo lo que no son datos de flujo)
+ * de los datos de cada flujo, con un recorrido mínimo del PDF.
+ *
+ * El recorrido salta cadenas literales `( ... )`, cadenas hexadecimales `< ... >`
+ * y comentarios `%`, para que la palabra "stream" escrita dentro de ellos no
+ * esconda diccionarios (evasión de CTL-10). Una palabra `stream` solo inicia un
+ * flujo si está fuera de esos elementos y justo después (salvo espacios) del `>>`
+ * que cierra un diccionario de nivel superior: no anidado en otro diccionario ni
+ * dentro de un arreglo `[ ]`, y que empieza justo después de `N G obj`. Un lector
+ * tolerante lee la palabra `stream` de un diccionario anidado como una clave
+ * inválida y sigue leyendo el de afuera, así que ahí no se omite nada.
+ *
+ * Longitud de los datos: se usa /Length del diccionario del flujo (entero directo
+ * o referencia `N G R` resuelta con `N G obj <entero> endobj`). Los datos son
+ * exactamente esos bytes; lo que queda entre ellos y `endstream` se revisa como
+ * texto, porque un lector real puede encontrar ahí objetos escondidos.
+ * Si /Length no existe, es ambiguo o no se puede resolver, los datos del flujo
+ * también se revisan como texto. Es más conservador: puede rechazar algún PDF
+ * legítimo, pero nunca deja pasar algo sin revisar.
+ */
 function separarFlujos(contenido: Buffer): { diccionarios: string; flujos: Flujo[] } {
   const texto = contenido.toString("latin1"); // latin1: un carácter por byte.
   const partes: string[] = [];
   const flujos: Flujo[] = [];
-  let posicion = 0;
-  let busqueda = 0;
+  const pila: number[] = []; // inicio de cada diccionario abierto
+  let ultimoDic: { inicio: number; fin: number; superior: boolean } | null = null;
+  let arreglos = 0; // arreglos `[` abiertos fuera de cadenas y comentarios
+  let segmento = 0; // desde aquí hasta el siguiente dato omitido se revisa como texto
+  let i = 0;
 
-  while (true) {
-    const inicio = texto.indexOf("stream", busqueda);
-    if (inicio === -1) break;
-    busqueda = inicio + "stream".length;
-    // Solo cuenta la palabra clave "stream", no "endstream" ni parte de otra palabra.
-    if (texto.slice(inicio - 3, inicio) === "end" || !/[\s>]/.test(texto[inicio - 1] ?? "")) continue;
+  while (i < texto.length) {
+    const c = texto[i];
+    if (c === "%") {
+      while (i < texto.length && texto[i] !== "\r" && texto[i] !== "\n") i++;
+    } else if (c === "(") {
+      let nivel = 0;
+      while (i < texto.length) {
+        const d = texto[i];
+        if (d === "\\") i++;
+        else if (d === "(") nivel++;
+        else if (d === ")" && --nivel === 0) break;
+        i++;
+      }
+      i++;
+    } else if (c === "<") {
+      if (texto[i + 1] === "<") {
+        pila.push(i);
+        i += 2;
+      } else {
+        const cierre = texto.indexOf(">", i);
+        i = cierre === -1 ? texto.length : cierre + 1;
+      }
+    } else if (c === "[") {
+      arreglos++;
+      i++;
+    } else if (c === "]") {
+      if (arreglos > 0) arreglos--;
+      i++;
+    } else if (c === ">") {
+      if (texto[i + 1] === ">") {
+        const inicio = pila.pop();
+        i += 2;
+        ultimoDic =
+          inicio === undefined
+            ? null
+            : { inicio, fin: i, superior: pila.length === 0 && arreglos === 0 && sigueDeCabeceraObj(texto, inicio) };
+      } else {
+        i++;
+      }
+    } else if (
+      c === "s" &&
+      ultimoDic?.superior &&
+      texto.startsWith("stream", i) &&
+      /^\s*$/.test(texto.slice(ultimoDic.fin, i)) &&
+      /[\r\n ]/.test(texto[i + 6] ?? "")
+    ) {
+      const diccionario = texto.slice(ultimoDic.inicio, ultimoDic.fin);
+      ultimoDic = null;
+      let datos = i + 6;
+      if (texto[datos] === " ") datos++;
+      if (texto[datos] === "\r") datos++;
+      if (texto[datos] === "\n") datos++;
 
-    let datos = busqueda;
-    if (texto[datos] === "\r") datos++;
-    if (texto[datos] === "\n") datos++;
-    const fin = texto.indexOf("endstream", datos);
-    if (fin === -1) break;
-
-    const inicioObjeto = Math.max(texto.lastIndexOf("obj", inicio), posicion);
-    partes.push(texto.slice(posicion, inicio));
-    flujos.push({ diccionario: texto.slice(inicioObjeto, inicio), datos: contenido.subarray(datos, fin) });
-    posicion = fin + "endstream".length;
-    busqueda = posicion;
+      const primerFin = texto.indexOf("endstream", datos);
+      const largo = longitudDeFlujo(diccionario, texto);
+      // Longitud creíble: cabe en el archivo y no pasa por encima de un "endstream".
+      if (largo !== null && datos + largo <= texto.length && (primerFin === -1 || primerFin >= datos + largo)) {
+        const crudo = contenido.subarray(datos, datos + largo);
+        flujos.push({ diccionario, datos: crudo });
+        // Los datos legítimos casi nunca traen una cabecera de objeto (`N G obj`) en texto
+        // plano; un lector que reconstruye la tabla xref sobre los bytes en crudo sí
+        // encontraría un objeto escondido ahí. Si la traen, se revisan como texto: solo se
+        // rechaza si además hay un nombre peligroso, así que no hay rechazos de más en PDF normales.
+        if (!/\b\d+\s+\d+\s+obj\b/.test(crudo.toString("latin1"))) {
+          partes.push(texto.slice(segmento, datos));
+          segmento = datos + largo;
+        }
+        i = datos + largo;
+      } else {
+        // Sin longitud fiable: los datos también se revisan (quedan dentro del segmento).
+        const fin = primerFin === -1 ? texto.length : primerFin;
+        flujos.push({ diccionario, datos: contenido.subarray(datos, fin) });
+        i = fin;
+      }
+    } else {
+      i++;
+    }
   }
-  partes.push(texto.slice(posicion));
+  partes.push(texto.slice(segmento));
   return { diccionarios: partes.join(" "), flujos };
+}
+
+/** El diccionario que empieza en `inicio` va justo después de `N G obj` (salvo espacios o comentarios). */
+function sigueDeCabeceraObj(texto: string, inicio: number): boolean {
+  return /\d+\s+\d+\s+obj(?:\s|%[^\r\n]*[\r\n])*$/.test(texto.slice(Math.max(0, inicio - 80), inicio));
+}
+
+/** /Length como entero directo o referencia `N G R`; null si falta, es ambiguo o no se resuelve. */
+function longitudDeFlujo(diccionario: string, texto: string): number | null {
+  const coincidencias = [...diccionario.matchAll(/\/Length(?![^\s/[\]<>(){}%])\s*(\d+)(?:\s+(\d+)\s+R\b)?/g)];
+  if (coincidencias.length !== 1) return null;
+  const [, primero, generacion] = coincidencias[0];
+  if (generacion === undefined) return Number(primero);
+  const objetos = [
+    ...texto.matchAll(new RegExp(`(?<!\\d)${primero}\\s+${generacion}\\s+obj\\s+(\\d+)\\s+endobj`, "g")),
+  ];
+  return objetos.length === 1 ? Number(objetos[0][1]) : null;
 }
 
 /** Nombres PDF (/Nombre) con los códigos #xx ya decodificados. */
