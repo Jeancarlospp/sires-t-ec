@@ -70,14 +70,15 @@ Cada módulo tiene `lib/<módulo>/index.ts` (puerto público), `schema.ts` (tabl
 3. **El stub nunca desaparece.** Si un módulo no llega, su stub sigue respondiendo y la demo no se cae.
 4. **Mismo formato en todas las rutas.** Entrada validada con Zod; error con `apiError()` → `{ error: { codigo, mensaje } }`.
 5. **Autorización en el servidor.** Toda ruta privada empieza con `identidad.requireSession(req, permisos)` y comprueba la relación con el trámite (RNF-06).
-6. **Todo deja rastro.** Cada acción que cambia algo llama a `audit.emit`, sin datos personales en claro.
-7. **Los archivos pasan por `archivos.guardar`.** Nadie escribe en disco directamente.
-8. **Las páginas no tocan la base.** Leen datos de la API; ninguna importa `lib/db`.
-9. **No hay dependencias nuevas** fuera de las de la Fase 0, salvo que Jeancarlo lo apruebe.
-10. **Antes de abrir un PR:** `git merge origin/main` y `pnpm check` en verde.
-11. **Commits pequeños** con prefijo del módulo: `tramites: control de intentos`.
-12. **Solo datos ficticios.**
-13. **Si usas un agente de IA,** que lea primero `AGENTS.md`.
+6. **Todo deja rastro.** Cada acción que cambia algo llama a `audit.emit`, y también cada consulta o descarga de un expediente por parte del Ente. Sin datos personales en claro: solo identificadores.
+7. **Seguridad con justificación.** Cada control de seguridad responde a una amenaza del [modelo de amenazas](modelo-amenazas.md). Antes de agregar uno que no esté ahí, se consulta con Kenned. Nada de `dangerouslySetInnerHTML` ni SQL armado con texto.
+8. **Los archivos pasan por `archivos.guardar`.** Nadie escribe en disco directamente.
+9. **Las páginas no tocan la base.** Leen datos de la API; ninguna importa `lib/db`.
+10. **No hay dependencias nuevas** fuera de las de la Fase 0, salvo que Jeancarlo lo apruebe.
+11. **Antes de abrir un PR:** `git merge origin/main` y `pnpm check` en verde.
+12. **Commits pequeños** con prefijo del módulo: `tramites: control de intentos`.
+13. **Solo datos ficticios.**
+14. **Si usas un agente de IA,** que lea primero `AGENTS.md`.
 
 ## 4. Roles y separación de funciones
 
@@ -145,7 +146,7 @@ Si Docker no levanta, avisa ya. El respaldo es una base gratis en Neon o Supabas
 | Esquemas | `identidad`, `academico`, `tramites`, `emision`, `sniese`, `notificaciones` y `auditoria` |
 | Archivos | En `storage/`, **siempre cifrados** con AES-256-GCM; la base guarda el id, el SHA-256 y los metadatos |
 | Migraciones | No se suben. Jeancarlo corre `pnpm db:reset` después de cada merge |
-| Variables (`.env.example`) | `DATABASE_URL=postgres://sires:sires@localhost:5434/sires`, `SESSION_SECRET`, `ARCHIVOS_KEY`, `DEMO_FECHA=2026-12-16`, `SMTP_URL=smtp://localhost:1025`, `APP_URL=http://localhost:3000`, `NEXT_PUBLIC_USE_MOCKS=true` |
+| Variables (`.env.example`) | `DATABASE_URL=postgres://sires:sires@localhost:5434/sires`, `SESSION_SECRET`, `ARCHIVOS_KEY`, `AUDIT_KEY` (HMAC de la bitácora, nunca en la base), `DEMO_MODE=true` (habilita las rutas de demo), `DEMO_FECHA=2026-12-16`, `SMTP_URL=smtp://localhost:1025`, `APP_URL=http://localhost:3000`, `NEXT_PUBLIC_USE_MOCKS=true` |
 
 Reglas que garantiza la base:
 
@@ -219,6 +220,7 @@ export const apiError = (codigo: CodigoError, mensaje: string) =>
 |---|---|---|
 | `audit.emit({ tramiteId?, tipo, actorId, resultado, origen, datos? })` | Kenned | Todos |
 | `archivos.guardar({ contenido, nombre, mime, propietarioId })` → `{ archivoId, sha256 }`; `archivos.leer(archivoId)` | Kenned | Pablo, Solano |
+| `cripto.cifrar(datos)` y `cripto.descifrar(datos)` (AES-256-GCM) | Kenned | Solano (claves privadas de firma, CTL-16) |
 | `identidad.requireSession(req, permisos?)` → `Sesion { usuarioId, rol, permisos, mfa }`; `identidad.reautenticacionVigente(sesion)` | Alex | Todas las rutas; Solano |
 | `academico.estudiante(usuarioId)`; `academico.requisitos(estudianteId, carreraId)` → `{ cumple, pendientes[] }`; `academico.datosActa(estudianteId, carreraId)` | Andrea | Pablo, Solano |
 | `tramites.crear`, `tramites.get`, `tramites.setEstado(id, estado, actorId, motivo?)`, `tramites.datosVerificados(id)`, `tramites.aprobadoPor(id)` | Pablo | Todos |
@@ -264,7 +266,8 @@ Además: las cuentas del Ente de la sección 4 y 2 carreras.
 5. Contratos en `lib/contracts/`: `tramite.ts`, `errores.ts`, esquemas Zod, `puertos.ts`, `fecha.ts`, `permisos.ts` y `seed.ts`.
 6. En cada carpeta de módulo: `index.ts` con datos fijos, `schema.ts` con su `pgSchema` y `seed.ts` vacío. Un `proxy.ts` que deja pasar todo (luego es de Alex).
 7. `AGENTS.md` con dueños, puertos y reglas; `README.md` con los comandos; CI con install, lint, tipos y build.
-8. Subir `main`, protegerlo, invitar al equipo y avisar "main listo".
+8. En `next.config.ts`, los encabezados `X-Frame-Options: DENY` y `X-Content-Type-Options: nosniff` en todas las rutas (CTL-12). `.env` en `.gitignore` y `.env.example` sin valores reales (CTL-25). `conErrores()` nunca devuelve la pila ni el SQL (CTL-05).
+9. Subir `main`, protegerlo, invitar al equipo y avisar "main listo".
 
 | Bloque | Entregables |
 |---|---|
@@ -277,7 +280,7 @@ Además: las cuentas del Ente de la sección 4 y 2 carreras.
 
 | Bloque | Entregables |
 |---|---|
-| 1 | Login con cédula y contraseña (Argon2id, RNF-03). El Ente además pasa un OTP; sin él, `MFA_REQUERIDO` (RNF-04). Bloqueo tras 5 fallos durante 15 minutos (RNF-05). Sesión en cookie httpOnly firmada con `jose`. `identidad.requireSession`, `reautenticacionVigente` y `proxy.ts` que exige sesión en `/ente/*` y `/api/*` salvo login. Usuarios del seed |
+| 1 | Login con cédula y contraseña (Argon2id, RNF-03). El login responde lo mismo si la cédula no existe o si la contraseña es incorrecta (CTL-05). El Ente además pasa un OTP que vence a los 5 minutos y admite 3 intentos; sin él, `MFA_REQUERIDO` (RNF-04). Bloqueo **temporal** tras 5 fallos durante 15 minutos (RNF-05). Sesión en cookie `httpOnly`, `SameSite=Lax`, firmada con `jose`, nueva en cada inicio de sesión e invalidada al salir (CTL-04). Registrar `login_fallido`, `otp_fallido` y `cuenta_bloqueada` en la bitácora. `identidad.requireSession`, `reautenticacionVigente` y `proxy.ts` que exige sesión en `/ente/*` y `/api/*` salvo login. Usuarios del seed |
 | 2 | Puerto `RegistroSniese` con adaptador `simulador` (RNF-23). `sniese.remitir` valida campos, guarda constancia y encola con clave de idempotencia. El simulador responde según su modo: registra (número y fecha), observa (motivo) o está caído; todo dice "SIMULADO". `POST /api/sniese/procesar` reintenta la cola sin duplicar. Con registro, pasa a `REGISTRADA` y `LISTA_PARA_ENTREGA`. Panel `/ente/sniese` con envíos y selector de modo |
 
 **Listo cuando:** sin OTP no entra nadie del Ente, el sexto intento se bloquea, y con el simulador caído el envío queda en cola y se registra una sola vez al levantarlo.
@@ -288,7 +291,7 @@ Su primera tarea es `tramites.setEstado`, porque todos lo llaman.
 
 | Bloque | Entregables |
 |---|---|
-| 1 | `tramites.setEstado` con `TRANSICIONES`, historial y `audit.emit`. `POST /api/tramites`: comprueba RN-01 con `academico.requisitos` y RN-08, asigna código único, `ENVIADA`. Carga de documentos con `archivos.guardar`. `GET /api/tramites/:id` solo para el titular o el Ente (`ACCESO_DENEGADO`, RF-02). Validación de cédula (RF-09) |
+| 1 | `tramites.setEstado` con `TRANSICIONES`, historial y `audit.emit`. `POST /api/tramites`: recibe solo el id de la carrera y los documentos; los datos personales y académicos se leen de `academico` en el servidor, nunca del formulario (CTL-07). Comprueba RN-01 con `academico.requisitos` y RN-08, asigna código único, `ENVIADA`. Cada consulta o descarga de un expediente por el Ente llama a `audit.emit` (CTL-20). Carga de documentos con `archivos.guardar`. `GET /api/tramites/:id` solo para el titular o el Ente (`ACCESO_DENEGADO`, RF-02). Validación de cédula (RF-09) |
 | 2 | Bandeja por antigüedad (RF-08). Tomar trámite. Lista de control: no se aprueba con ítems pendientes (RF-10). Observaciones por documento (RF-11). Reenvío con todas respondidas (RF-12); al quinto intento no conforme, `ATENCION_PRESENCIAL` (RF-35). Paneles `/ente/bandeja` y `/ente/tramites/[id]` |
 
 **Listo cuando:** un trámite va de `ENVIADA` a `APROBADA` pasando por una observación, y el quinto intento de `est.elena` termina en atención presencial.
@@ -298,7 +301,7 @@ Su primera tarea es `tramites.setEstado`, porque todos lo llaman.
 | Bloque | Entregables |
 |---|---|
 | 1 | Acta consolidada (con RN-03, desde `academico.datosActa`) y título en PDF con `pdf-lib` (RF-13). Número de título único (RF-15). SHA-256 de cada PDF (RF-16). `emision.verificarIntegridad`. Documentos firmados inmutables (RN-09) |
-| 2 | Firma: claves RSA y certificados de prueba en el seed; se firma el SHA-256 con `jose`. Exige reautenticación, certificado vigente y no revocado (`CERTIFICADO_INVALIDO`), y que el firmante no sea quien aprobó (`SEGREGACION_FUNCIONES_VIOLADA`). Con todo firmado, `TITULO_EMITIDO`. Entrega: habilitar solo con registro (`REGISTRO_SNIESE_REQUERIDO`, RN-05); confirmar → `FINALIZADA`. Panel `/ente/emision` |
+| 2 | Firma: claves RSA y certificados de prueba en el seed, con la clave privada guardada cifrada con `cripto.cifrar` (CTL-16); se firma el SHA-256 con `jose`. Exige reautenticación, certificado vigente y no revocado (`CERTIFICADO_INVALIDO`), y que el firmante no sea quien aprobó (`SEGREGACION_FUNCIONES_VIOLADA`). Con todo firmado, `TITULO_EMITIDO`. Entrega: habilitar solo con registro (`REGISTRO_SNIESE_REQUERIDO`, RN-05); confirmar → `FINALIZADA`. Panel `/ente/emision` |
 
 **Listo cuando:** `firmante1` firma, `firmante2` y `ente.mixto` son rechazados, un PDF modificado falla la integridad y no se entrega sin registro.
 
@@ -319,8 +322,8 @@ Todos llaman a `audit.emit` y `archivos.guardar`, así que sus versiones simples
 | Bloque | Entregables |
 |---|---|
 | Fase 0 | Borrador corto de `01-docs/modelo-amenazas.md` con MITRE ATT&CK: activos, atacantes, técnicas por paso del flujo y mitigaciones enlazadas con RF y RNF (RNF-14) |
-| 1 | Primeros 20 minutos: `audit.emit` y `archivos.guardar` funcionando. Luego la bitácora (RF-29): usuario, acción, fecha, origen y resultado, sin datos personales en claro, con `prevHash` y `hash` SHA-256, y trigger que rechaza `UPDATE` y `DELETE` (RNF-08). `lib/cripto` con AES-256-GCM (RNF-02). Análisis en `archivos.guardar`: *magic bytes*, tamaño, EICAR y PDF con `/JavaScript`, `/JS` o `/Launch` → `ARCHIVO_RECHAZADO` (RNF-07) |
-| 2 | `GET /api/auditoria/verificar` dice si la cadena está íntegra o en qué evento se rompe. `POST /api/auditoria/demo/alterar` desactiva el trigger, cambia un evento y lo reactiva. Panel `/ente/auditoria`. `scripts/seguridad/acceso.ts`: cada ruta sin sesión (401), con permiso equivocado (403) y con el trámite de otro estudiante (403) (RNF-06) |
+| 1 | Primeros 20 minutos: `audit.emit` y `archivos.guardar` funcionando. Luego la bitácora (RF-29): usuario, acción, fecha, origen y resultado, sin datos personales en claro, con `prevHash` y `hash` calculados con **HMAC-SHA256 y `AUDIT_KEY`** (CTL-19), y trigger que rechaza `UPDATE` y `DELETE` (RNF-08). `lib/cripto` con AES-256-GCM e IV aleatorio (RNF-02). Análisis en `archivos.guardar`: *magic bytes*, tamaño, EICAR y PDF con `/JavaScript`, `/JS`, `/Launch`, `/OpenAction` o `/EmbeddedFile` → `ARCHIVO_RECHAZADO` (RNF-07) |
+| 2 | `GET /api/auditoria/verificar` dice si la cadena está íntegra o en qué evento se rompe. `POST /api/auditoria/demo/alterar` desactiva el trigger, cambia un evento y lo reactiva; solo existe con `DEMO_MODE=true`, exige el permiso `auditar` y queda registrado (CTL-18). Panel `/ente/auditoria`. `scripts/seguridad/acceso.ts`: cada ruta sin sesión (401), con permiso equivocado (403) y con el trámite de otro estudiante (403) (RNF-06) |
 
 **Listo cuando:** la cadena detecta un evento alterado, EICAR se rechaza y el script de acceso da 100 % de rechazos.
 
