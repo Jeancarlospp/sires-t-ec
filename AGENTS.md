@@ -5,6 +5,7 @@ Lee esto antes de tocar código.
 SIRES-T EC es un sistema web universitario (Ecuador) para emitir y dar seguimiento a títulos: solicitud, verificación, emisión y firma, registro en el SNIESE simulado y entrega. Es un prototipo del equipo de 6 personas; todo queda en una bitácora encadenada.
 
 - Plan de trabajo (fuente de verdad): [01-docs/plan-de-trabajo.md](01-docs/plan-de-trabajo.md)
+- Estado del sistema (hecho, pendiente y cómo probarlo): [01-docs/estado.md](01-docs/estado.md)
 - Modelo de amenazas (controles CTL-xx): [01-docs/modelo-amenazas.md](01-docs/modelo-amenazas.md)
 - Requisitos: [01-docs/requisitos.md](01-docs/requisitos.md)
 
@@ -40,7 +41,7 @@ Cada persona escribe solo en sus carpetas (plan, sección 3). Los archivos compa
 
 Cada módulo tiene `lib/<módulo>/index.ts` (puerto público), `schema.ts` (tablas en su propio esquema de PostgreSQL) y `seed.ts`.
 
-## Las 14 reglas de trabajo
+## Las 15 reglas de trabajo
 
 1. **Puertos, no atajos.** Un módulo usa a otro solo con `import { tramites } from "@/lib/tramites"`. Nunca lee tablas ajenas.
 2. **Contratos congelados** desde las 16:30. Lo que falte se pide a Jeancarlo. Nunca se renombra ni se borra nada de `lib/contracts`.
@@ -56,6 +57,7 @@ Cada módulo tiene `lib/<módulo>/index.ts` (puerto público), `schema.ts` (tabl
 12. **Commits pequeños** con prefijo del módulo: `tramites: control de intentos`.
 13. **Solo datos ficticios.**
 14. **Si usas un agente de IA,** que lea primero este archivo.
+15. **La documentación cambia con el código.** Todo PR que cambie algo del sistema actualiza en el mismo PR [01-docs/estado.md](01-docs/estado.md) y, si aplica, el README, el plan (endpoints, puertos) o el modelo de amenazas (controles).
 
 ## Puertos entre módulos
 
@@ -110,6 +112,7 @@ La identidad es real en `pnpm dev` y en `pnpm demo`: contraseña con Argon2id, b
 - No toques archivos fuera de las carpetas de la persona a la que ayudas (tabla de dueños), ni `lib/contracts`.
 - No cambies firmas de puertos ni agregues dependencias.
 - Corre `pnpm check` antes de proponer un PR.
+- Actualiza `01-docs/estado.md` (y el resto de la documentación que corresponda) en el mismo cambio.
 - No hagas commit ni push sin que la persona lo pida.
 
 <!-- BEGIN:nextjs-agent-rules -->
