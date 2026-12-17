@@ -316,7 +316,7 @@ export default function TramiteDetallePage() {
           {detalle.estado === "ATENCION_PRESENCIAL" ? (
             <Card>
               <CardHeader>
-                <CardTitle>Atención presencial (RF-36)</CardTitle>
+                <CardTitle>Atención presencial</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
                 <Textarea
