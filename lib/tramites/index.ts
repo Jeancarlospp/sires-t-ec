@@ -294,24 +294,46 @@ export async function setEstado(
     throw new ErrorDominio("TRANSICION_INVALIDA", `No se puede pasar de ${de} a ${nuevoEstado}`);
   }
 
-  const [actualizada] = await db
-    .update(tramiteTabla)
-    .set({
-      estado: nuevoEstado,
-      actualizadoEn: new Date(),
-      ...(nuevoEstado === "APROBADA" ? { aprobadoPor: actorId } : {}),
-    })
-    .where(eq(tramiteTabla.id, id))
-    .returning();
-
-  await db.insert(historialTabla).values({
-    tramiteId: id,
-    de,
-    a: nuevoEstado,
-    actorId,
-    conMotivo: Boolean(motivo),
-    motivo: motivo ?? null,
+  // CTL-13: el UPDATE solo aplica si el estado sigue siendo `de`. Sin esta condición, dos
+  // solicitudes simultáneas (dos aprobaciones, o aprobar y observar a la vez) pasarían ambas
+  // la comprobación de arriba y dejarían dos transiciones y dos eventos para el mismo cambio.
+  // El cambio de estado y su fila de historial se guardan juntos o no se guarda ninguno.
+  const actualizada = await db.transaction(async (tx) => {
+    const [fila] = await tx
+      .update(tramiteTabla)
+      .set({
+        estado: nuevoEstado,
+        actualizadoEn: new Date(),
+        ...(nuevoEstado === "APROBADA" ? { aprobadoPor: actorId } : {}),
+      })
+      .where(and(eq(tramiteTabla.id, id), eq(tramiteTabla.estado, de)))
+      .returning();
+    if (!fila) return null;
+    await tx.insert(historialTabla).values({
+      tramiteId: id,
+      de,
+      a: nuevoEstado,
+      actorId,
+      conMotivo: Boolean(motivo),
+      motivo: motivo ?? null,
+    });
+    return fila;
   });
+
+  if (!actualizada) {
+    await audit.emit({
+      tramiteId: id,
+      tipo: EVENTOS.TRANSICION_INVALIDA,
+      actorId,
+      resultado: "rechazado",
+      origen,
+      datos: { de, a: nuevoEstado, concurrente: true },
+    });
+    throw new ErrorDominio(
+      "TRANSICION_INVALIDA",
+      "El trámite cambió mientras se procesaba la solicitud. Recarga e inténtalo de nuevo",
+    );
+  }
 
   // Convención: todo cambio de estado (incluida la creación) deja ESTADO_CAMBIADO.
   // El motivo es texto libre: solo se guarda `conMotivo` en la bitácora (CTL-22).
@@ -324,7 +346,7 @@ export async function setEstado(
     datos: { de, a: nuevoEstado, conMotivo: Boolean(motivo) },
   });
 
-  return aTramite(actualizada ?? fila);
+  return aTramite(actualizada);
 }
 
 // ---------- Solicitud ----------
@@ -380,6 +402,15 @@ async function insertarSolicitud(params: {
           aprobadoPor: null,
         })
         .returning();
+      // RF-25: la creación también aparece en el historial que ve el estudiante.
+      await tx.insert(historialTabla).values({
+        tramiteId: insertado.id,
+        de: null,
+        a: "ENVIADA",
+        actorId: params.actorId,
+        conMotivo: false,
+        motivo: null,
+      });
       for (const doc of params.documentos) {
         await tx.insert(documentoTabla).values({
           tramiteId: insertado.id,

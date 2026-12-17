@@ -23,6 +23,8 @@ interface Expediente extends Resumen {
 const estados: Partial<Record<EstadoTramite, string>> = {
   APROBADA: "Aprobada",
   TITULO_EMITIDO: "Título emitido",
+  REMITIDA_SNIESE: "Remitida al SNIESE",
+  OBSERVADA_SNIESE: "Observada por el SNIESE",
   REGISTRADA: "Registrada en SNIESE",
   LISTA_PARA_ENTREGA: "Lista para entrega",
   ENTREGADA: "Entregada",
@@ -166,7 +168,13 @@ export function PanelEmision({ tramiteInicial }: { tramiteInicial: string }) {
                 <Input id="otp-firma" value={otp} onChange={(e) => setOtp(e.target.value)}
                   inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required />
               </div>
-              <Button variant="outline" disabled={ocupado || otp.length !== 6} type="submit">Reautenticar para firmar</Button>
+              <Button variant="outline" disabled={ocupado} type="button" onClick={() => void procesar(async () => {
+                await consultar("/api/auth/reautenticar", {
+                  method: "POST", headers: { "Content-Type": "application/json" }, body: "{}",
+                });
+                setMensaje("Enviamos un código de 6 dígitos a su correo institucional. Vence en 5 minutos.");
+              })}>Enviar código</Button>
+              <Button disabled={ocupado || otp.length !== 6} type="submit">Confirmar identidad</Button>
             </form>
           )}
 
@@ -202,6 +210,20 @@ export function PanelEmision({ tramiteInicial }: { tramiteInicial: string }) {
             </ul>
           )}
           {emitir && requiereFirma && !actaFirmada && <p className="text-sm text-muted-foreground">Firme el acta antes del título.</p>}
+          {registrar && (expediente.estado === "TITULO_EMITIDO" || expediente.estado === "OBSERVADA_SNIESE") && (
+            <Button disabled={ocupado} onClick={() => void procesar(async () => {
+              const r = await consultar<{ estado: string; numeroRegistro: string | null }>("/api/sniese/remitir", {
+                method: "POST", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ tramiteId: expediente.tramiteId }),
+              });
+              await cargar(expediente.tramiteId);
+              setMensaje(r.numeroRegistro ? "Registrado en el SNIESE con el número " + r.numeroRegistro + "."
+                : r.estado === "PENDIENTE" ? "El SNIESE no respondió; la remisión quedó en cola de reintentos."
+                : "El SNIESE devolvió observaciones. Revíselas en el panel SNIESE.");
+            })}>
+              Remitir al SNIESE
+            </Button>
+          )}
           {registrar && (expediente.estado === "REGISTRADA" || expediente.estado === "LISTA_PARA_ENTREGA") && (
             <Button disabled={ocupado} onClick={() => void procesar(() =>
               mutar("/api/entrega/" + expediente.tramiteId + "/habilitar", expediente.tramiteId, "Entrega habilitada."))}>

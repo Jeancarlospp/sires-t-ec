@@ -31,19 +31,17 @@
  *   demuestra que la ruta llama a identidad.requireSession y propaga 401, aunque no prueba el rechazo
  *   de cookies vacías o manipuladas.
  * - No ejecutes este script en modo "stub" contra pnpm demo (NODE_ENV=production): el stub falla cerrado (401).
- * - Cuando entre la identidad real de Alex, usa "--identidad=real". En modo "real":
+ * - Con la identidad real (modo por defecto, "--identidad=real"):
  *   - "sin sesión" prueba sin credenciales, con x-demo-usuario y con cookie sires_demo_usuario (todas deben dar 401).
- *   - Para probar 403 y acceso legítimo en modo "real", implementa iniciarSesionReal() haciendo
- *     POST /api/auth/login (con CONTRASENA_DEMO) y, si es cuenta del Ente, POST /api/auth/otp (con OTP_DEMO),
- *     devolviendo { cookie } desde res.headers.getSetCookie(). Mientras iniciarSesionReal devuelva null,
- *     esas pruebas salen como omitidas y el script termina con código 1.
+ *   - Para 403 y acceso legítimo, iniciarSesionReal() hace POST /api/auth/login con CONTRASENA_DEMO y, en
+ *     cuentas del Ente, POST /api/auth/otp con OTP_DEMO (requiere DEMO_MODE=true en el servidor).
  */
 
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import type { Permiso } from "../../lib/contracts/permisos";
-import { CUENTAS_ENTE, ESTUDIANTES, TRAMITES_INICIALES } from "../../lib/contracts/seed";
+import { CONTRASENA_DEMO, CUENTAS_ENTE, ESTUDIANTES, OTP_DEMO, TRAMITES_INICIALES } from "../../lib/contracts/seed";
 
 type Metodo = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 const METODOS: readonly Metodo[] = ["GET", "POST", "PUT", "PATCH", "DELETE"];
@@ -76,6 +74,13 @@ interface Caso {
   soloDemo?: boolean;
 }
 
+const ENTE_TODOS = CUENTAS_ENTE.map((c) => c.usuarioId);
+const ENTE_SIN = (permiso: Permiso) => CUENTAS_ENTE.filter((c) => !c.permisos.includes(permiso)).map((c) => c.usuarioId);
+const ENTE_SIN_EMISION = CUENTAS_ENTE.filter((c) => !c.permisos.some((p) => p === "emitir" || p === "registrar")).map((c) => c.usuarioId);
+const TRAMITE_CARLA = TRAMITES_INICIALES.find((t) => t.usuarioId === "est.carla")?.id ?? "";
+const DUENO_AJENO_ID = "est.carla";
+const UUID_INEXISTENTE = "00000000-0000-4000-8000-0000000000ff";
+
 const CATALOGO: Caso[] = [
   {
     metodo: "GET",
@@ -107,26 +112,41 @@ const CATALOGO: Caso[] = [
     // Cuerpo inválido a propósito: si la autorización fallara devuelve 400 y no altera la bitácora.
     cuerpo: {},
   },
-  /* Ejemplos para rutas de otros módulos (ajustar a lo que implemente su dueño):
-  {
-    metodo: "POST",
-    ruta: "/api/auth/login",
-    publica: "inicio de sesión",
-  },
-  {
-    metodo: "GET",
-    ruta: "/api/tramites/[id]",
-    tramite: { en: "ruta", segmento: "id" },
-    legitimo: "est.carla",
-  },
-  {
-    metodo: "POST",
-    ruta: "/api/tramites/[id]/aprobar",
-    permisos: ["verificar"],
-    tramite: { en: "ruta", segmento: "id" },
-    cuerpo: {},
-  },
-  */
+  // ---------- Identidad ----------
+  { metodo: "POST", ruta: "/api/auth/login", publica: "inicio de sesión" },
+  { metodo: "POST", ruta: "/api/auth/logout", publica: "cerrar sesión (sin sesión no hace nada)" },
+  { metodo: "POST", ruta: "/api/auth/otp", publica: "segundo factor: exige la sesión pendiente del paso anterior" },
+  { metodo: "GET", ruta: "/api/auth/me", legitimo: "est.ana" },
+  { metodo: "POST", ruta: "/api/auth/reautenticar", sinPermiso: ESTUDIANTES.map((e) => e.usuarioId), cuerpo: { otp: "000000" } },
+  // ---------- SNIESE ----------
+  { metodo: "GET", ruta: "/api/sniese", permisos: ["registrar"], legitimo: "registro1" },
+  { metodo: "GET", ruta: "/api/sniese/consulta", publica: "verificación pública por huella SHA-256" },
+  { metodo: "POST", ruta: "/api/sniese/remitir", permisos: ["registrar"], cuerpo: {} },
+  { metodo: "POST", ruta: "/api/sniese/procesar", permisos: ["registrar"] },
+  { metodo: "POST", ruta: "/api/sniese/simulador", permisos: ["registrar"], soloDemo: true, cuerpo: {} },
+  { metodo: "GET", ruta: "/api/sniese/[tramiteId]", permisos: ["registrar"], params: { tramiteId: TRAMITE_CARLA } },
+  // ---------- Trámites ----------
+  { metodo: "POST", ruta: "/api/tramites", sinPermiso: ENTE_TODOS, cuerpo: {} },
+  { metodo: "GET", ruta: "/api/tramites", permisos: ["verificar"], legitimo: "verificador1" },
+  { metodo: "GET", ruta: "/api/tramites/mis", sinPermiso: ENTE_TODOS, legitimo: "est.ana" },
+  { metodo: "GET", ruta: "/api/tramites/[id]", tramite: { en: "ruta", segmento: "id" }, sinPermiso: ENTE_SIN("verificar"), legitimo: DUENO_AJENO_ID },
+  { metodo: "POST", ruta: "/api/tramites/[id]/documentos", tramite: { en: "ruta", segmento: "id" }, sinPermiso: ENTE_SIN("verificar"), cuerpo: {} },
+  { metodo: "GET", ruta: "/api/tramites/[id]/documentos/[documentoId]", permisos: ["verificar"], tramite: { en: "ruta", segmento: "id" }, params: { documentoId: UUID_INEXISTENTE } },
+  { metodo: "POST", ruta: "/api/tramites/[id]/tomar", permisos: ["verificar"], tramite: { en: "ruta", segmento: "id" } },
+  { metodo: "PUT", ruta: "/api/tramites/[id]/checklist", permisos: ["verificar"], tramite: { en: "ruta", segmento: "id" }, cuerpo: {} },
+  { metodo: "POST", ruta: "/api/tramites/[id]/observaciones", permisos: ["verificar"], tramite: { en: "ruta", segmento: "id" }, cuerpo: {} },
+  { metodo: "POST", ruta: "/api/tramites/[id]/aprobar", permisos: ["verificar"], tramite: { en: "ruta", segmento: "id" }, cuerpo: {} },
+  { metodo: "POST", ruta: "/api/tramites/[id]/resolver-atencion", permisos: ["verificar"], tramite: { en: "ruta", segmento: "id" }, cuerpo: {} },
+  { metodo: "POST", ruta: "/api/tramites/[id]/reenviar", tramite: { en: "ruta", segmento: "id" }, sinPermiso: ENTE_TODOS, cuerpo: {} },
+  // ---------- Emisión y entrega ----------
+  { metodo: "GET", ruta: "/api/emision", sinPermiso: [...ESTUDIANTES.map((e) => e.usuarioId), ...ENTE_SIN_EMISION] },
+  { metodo: "GET", ruta: "/api/emision/[tramiteId]", tramite: { en: "ruta", segmento: "tramiteId" }, sinPermiso: ENTE_SIN_EMISION },
+  { metodo: "POST", ruta: "/api/emision/[tramiteId]", permisos: ["emitir"], tramite: { en: "ruta", segmento: "tramiteId" } },
+  { metodo: "GET", ruta: "/api/emision/documentos/[id]", sinPermiso: ENTE_SIN_EMISION, params: { id: UUID_INEXISTENTE } },
+  { metodo: "GET", ruta: "/api/emision/documentos/[id]/integridad", sinPermiso: ENTE_SIN_EMISION, params: { id: UUID_INEXISTENTE } },
+  { metodo: "POST", ruta: "/api/emision/documentos/[id]/firmar", permisos: ["emitir"], params: { id: UUID_INEXISTENTE } },
+  { metodo: "POST", ruta: "/api/entrega/[tramiteId]/habilitar", permisos: ["registrar"], tramite: { en: "ruta", segmento: "tramiteId" } },
+  { metodo: "POST", ruta: "/api/entrega/[tramiteId]/confirmar", tramite: { en: "ruta", segmento: "tramiteId" }, sinPermiso: ENTE_TODOS },
 ];
 
 const DUENO_AJENO = "est.carla";
@@ -194,17 +214,34 @@ const MODO_STUB: ModoIdentidad = {
   },
 };
 
+const sesionesReales = new Map<string, Record<string, string> | null>();
+
+function cookieDe(res: Response): string | null {
+  const valor = res.headers.getSetCookie().find((c) => c.startsWith("sires_sesion="));
+  return valor ? valor.split(";")[0] : null;
+}
+
+/** Ingresa con la contraseña de prueba y, si es del Ente, con el OTP de prueba (DEMO_MODE=true). */
 async function iniciarSesionReal(
   base: string,
   usuarioId: string,
 ): Promise<Record<string, string> | null> {
-  // PENDIENTE: implementar cuando entre /api/auth/login y /api/auth/otp de Alex:
-  // 1. POST ${base}/api/auth/login con la cédula/identificador del usuario y CONTRASENA_DEMO.
-  // 2. Si es cuenta del Ente, POST ${base}/api/auth/otp con OTP_DEMO usando la cookie recibida.
-  // 3. Devolver { cookie: cookies.join("; ") } a partir de res.headers.getSetCookie().
-  void base;
-  void usuarioId;
-  return null;
+  if (sesionesReales.has(usuarioId)) return sesionesReales.get(usuarioId) ?? null;
+  const json = { "content-type": "application/json" };
+  let cabeceras: Record<string, string> | null = null;
+  const login = await fetch(`${base}/api/auth/login`, {
+    method: "POST", headers: json, body: JSON.stringify({ usuario: usuarioId, contrasena: CONTRASENA_DEMO }),
+  });
+  let cookie = login.ok ? cookieDe(login) : null;
+  if (cookie && ((await login.json()) as { mfaRequerido?: boolean }).mfaRequerido) {
+    const otp = await fetch(`${base}/api/auth/otp`, {
+      method: "POST", headers: { ...json, cookie }, body: JSON.stringify({ otp: OTP_DEMO }),
+    });
+    cookie = otp.ok ? cookieDe(otp) : null;
+  }
+  if (cookie) cabeceras = { cookie };
+  sesionesReales.set(usuarioId, cabeceras);
+  return cabeceras;
 }
 
 function crearModoReal(base: string): ModoIdentidad {
@@ -559,7 +596,7 @@ async function main(): Promise<void> {
   const { values } = parseArgs({
     options: {
       url: { type: "string" },
-      identidad: { type: "string", default: "stub" },
+      identidad: { type: "string", default: "real" },
     },
     strict: true,
   });

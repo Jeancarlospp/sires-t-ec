@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { after, test } from "node:test";
 import { z } from "zod";
 import { conErrores, ErrorDominio } from "@/lib/contracts/errores";
 import { cedulaValida } from "@/lib/contracts/esquemas";
@@ -8,6 +8,11 @@ import { academico } from "@/lib/academico";
 import { emision } from "@/lib/emision";
 import { CUENTAS_ENTE, ESTUDIANTES, TRAMITES_INICIALES } from "@/lib/contracts/seed";
 import { ESTADOS, ESTADOS_FINALES, TRANSICIONES } from "@/lib/contracts/tramite";
+import { sql } from "@/lib/db";
+
+// Con DATABASE_URL (como en CI) emisión consulta PostgreSQL: sin cerrar el cliente, el proceso
+// de la prueba no termina nunca.
+after(() => sql.end());
 
 const peticion = () => new Request("http://local.test/api/prueba");
 

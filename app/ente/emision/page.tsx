@@ -1,22 +1,9 @@
-import { headers } from "next/headers";
-import { redirect } from "next/navigation";
-import { ErrorDominio } from "@/lib/contracts/errores";
-import { exigirPersonal } from "@/lib/emision/acceso";
-import { identidad } from "@/lib/identidad";
+// Regla 9: la página no importa módulos que llegan a lib/db. La sesión la exige el layout del
+// Ente (redirige al ingreso), y cada ruta de /api/emision y /api/entrega vuelve a comprobar el
+// permiso emitir o registrar y el MFA en el servidor (CTL-03, CTL-06); el panel muestra ese error.
 import { PanelEmision } from "./panel";
 
 export default async function PaginaEmision({ searchParams }: PageProps<"/ente/emision">) {
-  const cabeceras = await headers();
-  const req = new Request("http://localhost/ente/emision", { headers: cabeceras });
-  try {
-    const sesion = await identidad.requireSession(req);
-    exigirPersonal({ sesion, origen: "local" });
-  } catch (error) {
-    if (!(error instanceof ErrorDominio)) throw error;
-    if (error.codigo === "NO_AUTENTICADO") redirect("/ente/ingresar");
-    return <main className="mx-auto max-w-5xl px-4 py-8"><p role="alert">{error.message}</p></main>;
-  }
-
   const { tramiteId } = await searchParams;
   return (
     <main className="mx-auto min-h-screen max-w-5xl space-y-6 px-4 py-8 sm:px-8">

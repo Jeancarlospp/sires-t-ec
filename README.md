@@ -82,7 +82,7 @@ La base y Mailpit se publican solo en `127.0.0.1`: desde otra máquina solo se a
 | `auditor1` | Ente: `auditar` | Bitácora, solo lectura |
 | `ente.mixto` | Ente: `verificar` y `emitir` | Demuestra la separación de funciones |
 
-**Aviso sobre `pnpm demo`:** dentro de Docker la app corre con `NODE_ENV=production` y el stub de identidad rechaza toda sesión (falla cerrado, CTL-06). `pnpm demo` necesita la identidad real de Alex; para desarrollar se usa `pnpm dev`, donde el stub acepta la cabecera `x-demo-usuario` o la cookie `sires_demo_usuario`.
+**Segundo factor del Ente:** al ingresar se envía un código de 6 dígitos al correo de la cuenta (visible en Mailpit, http://localhost:8025). Con `DEMO_MODE=true` también se acepta el OTP de prueba.
 
 Escenarios E1 a E8: [plan, sección 10](01-docs/plan-de-trabajo.md). Datos de prueba: sección 7.5.
 
@@ -93,7 +93,6 @@ Una rama por persona, y cada quien escribe solo en sus carpetas (tabla de dueño
 | Persona | Rama |
 |---|---|
 | Jeancarlo | `feat/jeancarlo-front` |
-| Alex | `feat/alex-identidad-sniese` |
 | Pablo | `feat/pablo-tramites` |
 | Solano | `feat/solano-emision` |
 | Andrea | `feat/andrea-academico` |
@@ -102,7 +101,7 @@ Una rama por persona, y cada quien escribe solo en sus carpetas (tabla de dueño
 1. Trabaja en tu rama con commits pequeños y prefijo del módulo (`tramites: control de intentos`).
 2. Antes del PR: `git merge origin/main` y `pnpm check` en verde.
 3. Abre el PR contra `main` con la plantilla.
-4. **Solo Jeancarlo mergea a `main`**, en las ventanas del cronograma y en este orden: Kenned, Alex, Andrea, Pablo, Solano y Jeancarlo (plan, sección 9). Después de cada merge: `pnpm install`, `pnpm db:reset` y `pnpm check`.
+4. **Solo Jeancarlo mergea a `main`**, en las ventanas del cronograma y en este orden: Kenned, Andrea, Pablo, Solano y Jeancarlo (plan, sección 9). Después de cada merge: `pnpm install`, `pnpm db:reset` y `pnpm check`.
 
 ## Documentación
 

@@ -7,6 +7,15 @@
 @theme inline {
     --font-heading: var(--font-sans);
     --font-sans: var(--font-sans);
+    --font-display: var(--font-display);
+    --font-mono: var(--font-mono);
+    --color-tinta: var(--tinta);
+    --color-tinta-suave: var(--tinta-suave);
+    --color-laton: var(--laton);
+    --color-laton-suave: var(--laton-suave);
+    --color-verificado: var(--verificado);
+    --color-verificado-suave: var(--verificado-suave);
+    --color-papel: var(--papel);
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -48,38 +57,47 @@
 }
 
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
+    /* Identidad SIRES-T EC: tinta de documento oficial, latón de sello y verde de verificación. */
+    --tinta: oklch(0.22 0.045 258);
+    --tinta-suave: oklch(0.3 0.055 258);
+    --laton: oklch(0.74 0.115 78);
+    --laton-suave: oklch(0.95 0.035 85);
+    --verificado: oklch(0.56 0.105 166);
+    --verificado-suave: oklch(0.96 0.03 166);
+    --papel: oklch(0.975 0.006 85);
+
+    --background: var(--papel);
+    --foreground: oklch(0.2 0.03 258);
     --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
+    --card-foreground: oklch(0.2 0.03 258);
     --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+    --popover-foreground: oklch(0.2 0.03 258);
+    --primary: var(--tinta);
+    --primary-foreground: oklch(0.985 0.004 85);
+    --secondary: oklch(0.95 0.008 85);
+    --secondary-foreground: var(--tinta);
+    --muted: oklch(0.95 0.008 85);
+    --muted-foreground: oklch(0.48 0.025 258);
+    --accent: oklch(0.95 0.012 85);
+    --accent-foreground: var(--tinta);
+    --destructive: oklch(0.55 0.2 27);
+    --border: oklch(0.9 0.01 85);
+    --input: oklch(0.88 0.012 85);
+    --ring: oklch(0.6 0.09 258);
+    --chart-1: oklch(0.56 0.105 166);
+    --chart-2: oklch(0.74 0.115 78);
+    --chart-3: oklch(0.3 0.055 258);
+    --chart-4: oklch(0.62 0.12 30);
+    --chart-5: oklch(0.6 0.09 258);
+    --radius: 0.75rem;
+    --sidebar: var(--tinta);
+    --sidebar-foreground: oklch(0.93 0.01 258);
+    --sidebar-primary: var(--laton);
+    --sidebar-primary-foreground: var(--tinta);
+    --sidebar-accent: oklch(0.3 0.055 258);
+    --sidebar-accent-foreground: oklch(0.985 0 0);
+    --sidebar-border: oklch(1 0 0 / 10%);
+    --sidebar-ring: var(--laton);
 }
 
 .dark {
@@ -127,3 +145,43 @@
     @apply font-sans;
     }
 }
+
+@layer base {
+  h1, h2, h3 {
+    letter-spacing: -0.015em;
+  }
+  ::selection {
+    background: oklch(0.74 0.115 78 / 0.35);
+  }
+}
+
+/* Trama fina de papel de seguridad para fondos amplios. */
+.trama-seguridad {
+  background-image:
+    radial-gradient(circle at 1px 1px, oklch(0.22 0.045 258 / 0.07) 1px, transparent 0);
+  background-size: 22px 22px;
+}
+
+@keyframes sires-trazo {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+.trazo-animado path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: sires-trazo 2.4s ease-out forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .trazo-animado path { animation: none; stroke-dashoffset: 0; }
+}
+
+/* Páginas internas de los módulos: misma tipografía de títulos sin tocar cada página. */
+.espacio-trabajo main h1 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 2.25rem;
+  line-height: 1.1;
+  color: var(--tinta);
+  letter-spacing: -0.01em;
+}
+
