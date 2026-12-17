@@ -1,0 +1,94 @@
+<mxfile host="app.diagrams.net" modified="2026-12-16T00:00:00.000Z" agent="OpenCode" version="31.7.0" type="device">
+  <diagram id="sires-red-demo" name="Red demo">
+    <mxGraphModel dx="1587" dy="1123" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1587" pageHeight="1123" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="titulo" value="&lt;b&gt;SIRES-T EC — topología de red (pnpm demo)&lt;/b&gt;&lt;br&gt;Una sola laptop · Docker · red sires-net · IPs y puertos según docker-compose.yml · 16 de diciembre de 2026" style="text;html=1;align=center;verticalAlign=middle;fontSize=18;fontColor=#1A237E;" vertex="1" parent="1">
+          <mxGeometry x="40" y="25" width="1500" height="70" as="geometry" />
+        </mxCell>
+
+        <mxCell id="host" value="Laptop host Docker · IP de la LAN: &amp;lt;IP de ipconfig&amp;gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#666666;fontSize=14;fontStyle=1;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="300" y="120" width="560" height="620" as="geometry" />
+        </mxCell>
+
+        <mxCell id="red" value="sires-net 172.28.0.0/24 · gateway 172.28.0.1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F0FE;strokeColor=#4285F4;fontSize=12;fontStyle=1;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="320" y="180" width="520" height="540" as="geometry" />
+        </mxCell>
+
+        <mxCell id="pub" value="Puerto publicado 3000&lt;br&gt;0.0.0.0:3000" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="340" y="215" width="230" height="50" as="geometry" />
+        </mxCell>
+
+        <mxCell id="app" value="sires-app · 172.28.0.10&lt;br&gt;Next.js :3000&lt;br&gt;Route Handlers · simuladores&lt;br&gt;académico y SNIESE" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="340" y="305" width="230" height="115" as="geometry" />
+        </mxCell>
+
+        <mxCell id="db" value="sires-db · 172.28.0.20&lt;br&gt;PostgreSQL 17 · :5432&lt;br&gt;Publicado 127.0.0.1:5434" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=14;html=1;whiteSpace=wrap;fillColor=#D5E8D4;strokeColor=#82B366;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="620" y="305" width="200" height="110" as="geometry" />
+        </mxCell>
+
+        <mxCell id="mail" value="sires-mail · 172.28.0.30&lt;br&gt;Mailpit · SMTP :1025&lt;br&gt;web/API :8025&lt;br&gt;Solo 127.0.0.1 en el host" style="shape=note;html=1;whiteSpace=wrap;size=16;fillColor=#FFE6CC;strokeColor=#D79B00;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="620" y="470" width="200" height="110" as="geometry" />
+        </mxCell>
+
+        <mxCell id="mailweb" value="127.0.0.1:8025 · web Mailpit" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="620" y="610" width="200" height="45" as="geometry" />
+        </mxCell>
+
+        <mxCell id="storage" value="storage (volumen)&lt;br&gt;montado en /app/storage&lt;br&gt;documentos cifrados AES-256-GCM" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=14;html=1;whiteSpace=wrap;fillColor=#E1D5E7;strokeColor=#9673A6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="340" y="470" width="230" height="95" as="geometry" />
+        </mxCell>
+
+        <mxCell id="browser" value="Navegador&lt;br&gt;Estudiante o Ente&lt;br&gt;(misma LAN o la laptop)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#333333;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="265" width="220" height="90" as="geometry" />
+        </mxCell>
+
+        <mxCell id="browserMail" value="Navegador en la laptop&lt;br&gt;revisión de correos Mailpit" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#333333;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="610" width="220" height="90" as="geometry" />
+        </mxCell>
+
+        <mxCell id="leyenda" value="&lt;b&gt;Puertos y por qué se pasa por cada uno&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;b&gt;3000/TCP&lt;/b&gt; — único puerto expuesto a la LAN. El navegador entra por &amp;lt;IP del host&amp;gt;:3000 y Docker lo reenvía al contenedor app:3000. Es HTTP: no hay TLS implementado.&lt;br&gt;&lt;br&gt;&lt;b&gt;5434 → 5432/TCP&lt;/b&gt; — PostgreSQL se publica solo en 127.0.0.1:5434 para no chocar con ANT. Dentro de la red se usa el nombre de servicio &lt;b&gt;db:5432&lt;/b&gt;.&lt;br&gt;&lt;br&gt;&lt;b&gt;1025/TCP&lt;/b&gt; — SMTP de Mailpit: notificaciones (RF-26) y copia de la huella a la Contraloría (CTL-19). Publicado solo en 127.0.0.1; dentro, &lt;b&gt;mail:1025&lt;/b&gt;.&lt;br&gt;&lt;br&gt;&lt;b&gt;8025/TCP&lt;/b&gt; — interfaz web para ver los correos (127.0.0.1:8025) y API HTTP que lee las huellas ancladas (http://mail:8025).&lt;br&gt;&lt;br&gt;&lt;b&gt;172.28.0.1&lt;/b&gt; — gateway de sires-net (el propio host); no es un servicio.&lt;br&gt;&lt;br&gt;&lt;b&gt;Sin puerto&lt;/b&gt; — volumen storage montado en /app/storage: documentos cifrados AES-256-GCM (CTL-21)." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#999999;align=left;verticalAlign=top;spacingLeft=14;spacingRight=14;spacingTop=10;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="900" y="120" width="640" height="470" as="geometry" />
+        </mxCell>
+
+        <mxCell id="seguridad" value="&lt;b&gt;Control de seguridad implementado&lt;/b&gt;&lt;br&gt;&lt;br&gt;La base de datos y Mailpit se publican solo en &lt;b&gt;127.0.0.1&lt;/b&gt;: desde otra máquina de la LAN no se alcanzan. Lo único expuesto es la app en el puerto 3000. Reduce la superficie de ataque frente a MITRE ATT&amp;CK T1190 y T1133; mitigación M1035 (plan, sección 12.3).&lt;br&gt;&lt;br&gt;&lt;b&gt;No se dibuja&lt;/b&gt;: firewall, DMZ, VPN, proxy inverso, TLS/HTTPS, servidor de respaldos ni monitoreo (no están implementados; trabajo futuro)." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE4EC;strokeColor=#C2185B;align=left;verticalAlign=top;spacingLeft=14;spacingRight=14;spacingTop=10;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="900" y="610" width="640" height="180" as="geometry" />
+        </mxCell>
+
+        <mxCell id="dev" value="&lt;b&gt;Nota — pnpm dev:&lt;/b&gt; la app corre en el host (no en contenedor) y usa localhost:5434 / 1025 / 8025. Este diagrama representa &lt;b&gt;pnpm demo&lt;/b&gt;, donde la app también corre en Docker." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#999999;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=14;fontSize=12;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="900" y="810" width="640" height="90" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e1" value="C1 · HTTP TCP 3000 · estudiantes y Ente usan el sistema" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1D76DB;strokeWidth=2;endArrow=block;endFill=1;fontSize=11;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="browser" target="pub">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e2" value="C2 · Docker reenvía 3000 → contenedor :3000" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1D76DB;strokeWidth=2;endArrow=block;endFill=1;fontSize=11;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="pub" target="app">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e3" value="C3 · db:5432 · datos" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2E7D32;strokeWidth=2;endArrow=block;endFill=1;fontSize=11;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="app" target="db">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e4" value="C4 · SMTP mail:1025 · notificaciones y anclaje" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#EF6C00;strokeWidth=2;endArrow=block;endFill=1;fontSize=11;exitX=1;exitY=0.25;entryX=0;entryY=0.25;" edge="1" parent="1" source="app" target="mail">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e6" value="C6 · API http://mail:8025 · lee huellas ancladas" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#EF6C00;strokeWidth=2;endArrow=block;endFill=1;dashed=1;fontSize=11;exitX=1;exitY=0.75;entryX=0;entryY=0.75;" edge="1" parent="1" source="app" target="mail">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e5" value="C5 · 127.0.0.1:8025 · ver correos de la demo" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#EF6C00;strokeWidth=2;endArrow=block;endFill=1;fontSize=11;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="browserMail" target="mailweb">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e7" value="Volumen /app/storage · cifrado AES-256-GCM" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7B1FA2;strokeWidth=2;dashed=1;endArrow=block;endFill=1;fontSize=11;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="app" target="storage">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

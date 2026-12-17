@@ -59,6 +59,16 @@ Luego abre http://localhost:3000.
 
 La base y Mailpit se publican solo en `127.0.0.1`: desde otra máquina solo se alcanza la app.
 
+## Diagrama de red
+
+![Topología de red de SIRES-T EC en la demo](01-docs/red/sires-t-ec-red.png)
+
+Fuente editable: [sires-t-ec-red.drawio](01-docs/red/sires-t-ec-red.drawio) (ábrelo con Draw.io / diagrams.net). Muestra la topología de `pnpm demo` en una sola laptop: la red `sires-net`, los contenedores `app`, `db` y `mail`, sus IPs, puertos y las conexiones C1–C6. Para actualizar la imagen después de editar el `.drawio`:
+
+```powershell
+drawio -x -f png --width 1600 -o 01-docs/red/sires-t-ec-red.png 01-docs/red/sires-t-ec-red.drawio
+```
+
 ## Cuentas de demo
 
 **Solo datos ficticios de demo.** No uses estas credenciales ni datos reales en ningún otro sitio.
