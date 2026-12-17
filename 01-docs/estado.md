@@ -2,7 +2,7 @@
 
 Fuente única de lo que está hecho, lo que falta y cómo comprobarlo. Las tareas detalladas para terminar el sistema están en [tareas-pendientes.md](tareas-pendientes.md); las instrucciones de diapositivas y guion, en [guia-presentacion.md](guia-presentacion.md); el inventario criptográfico, en [agilidad-criptografica.md](agilidad-criptografica.md). **Quien cambie algo del sistema actualiza este archivo en el mismo PR** (AGENTS.md, regla 15).
 
-Última actualización: 2026-12-16, rama `feat/jeancarlo-front`.
+Última actualización: 2026-12-16, rama `feat/andrea-academico`.
 
 ## Resumen
 
@@ -15,9 +15,9 @@ Fuente única de lo que está hecho, lo que falta y cómo comprobarlo. Las tarea
 | Trámites, verificación y subsanación | Pablo | Terminado | `lib/tramites/tramites.test.ts` |
 | Emisión, firma y entrega | Solano | Terminado | `lib/emision/*.test.ts` |
 | Auditoría, archivos y cifrado | Kenned | Terminado | `lib/auditoria`, `lib/archivos`, `lib/cripto` |
-| Sistema académico y notificaciones | Andrea | **En curso** | Pendiente |
+| Sistema académico y notificaciones (`lib/academico`, `lib/notificaciones` y sus rutas en `app/api`) | Andrea | Terminado | `lib/academico/*.test.ts` y `lib/notificaciones/*.test.ts`; las de integración requieren `DATABASE_URL` |
 
-`pnpm check` en verde: lint, tipos, 99 pruebas (98 pasan, 1 omitida a propósito: la integración de emisión se activa con `SIRES_EMISION_PRUEBA_BD=1`) y build.
+`pnpm check` en verde: lint, tipos, 115 pruebas con la base sembrada y las variables de `.env` (114 pasan, 1 omitida a propósito: la integración de emisión se activa con `SIRES_EMISION_PRUEBA_BD=1`) y build.
 
 ## Escenarios de la demo
 
@@ -30,7 +30,7 @@ Comprobados de punta a punta contra la API y la interfaz (plan, sección 10).
 | E3 | Observación, subsanación e intentos; el quinto va a atención presencial | OK |
 | E4 | SNIESE observa, cae y se recupera con un solo registro; entregar sin registro | OK: `REGISTRO_SNIESE_REQUERIDO` |
 | E5 | `firmante2` con certificado vencido; `ente.mixto` firma lo que aprobó; firmar sin reautenticar | OK: `CERTIFICADO_INVALIDO`, `SEGREGACION_FUNCIONES_VIOLADA`, 403 |
-| E6 | Trámite ajeno, Ente sin OTP, bloqueo al sexto intento, script de acceso | OK: 463/463 rechazos correctos |
+| E6 | Trámite ajeno, Ente sin OTP, bloqueo al sexto intento, script de acceso | OK: 478/478 rechazos correctos |
 | E7 | EICAR y PDF con JavaScript | OK: `ARCHIVO_RECHAZADO` |
 | E8 | Bitácora: anclar, alterar, alterar y recalcular, conciliación | OK: detecta la alteración y el título huérfano de `est.hugo` |
 
@@ -38,15 +38,19 @@ Comprobados de punta a punta contra la API y la interfaz (plan, sección 10).
 
 | Pendiente | Dueño | Mientras tanto |
 |---|---|---|
-| `GET /api/academico/mis-carreras` y el esquema `academico` con datos reales del simulador | Andrea | El frontend usa el mock (`lib/mocks`) con los datos del seed; el servidor usa el stub de `lib/academico` |
-| `GET /api/notificaciones` y `notificaciones.enviar` con aviso en la app y correo a Mailpit | Andrea | El stub no envía nada; el frontend muestra un aviso por trámite con su estado actual |
+| Avisar al estudiante cuando se emite el título y cuando se habilita la entrega (RF-26) | Solano | El estado se ve en el expediente; falta llamar a `notificaciones.enviar` |
+| Avisar cuando el SNIESE observa el título (RF-26) | Jeancarlo | Igual que el anterior |
+| Llamar a `POST /api/notificaciones/leidas` al abrir los avisos | Jeancarlo | El contador de avisos no baja |
 | Diapositivas y guion en PDF | Andrea, con las de seguridad de Kenned | Seguir [guia-presentacion.md](guia-presentacion.md) |
 | Máquina virtual y diagrama de red en Network Notepad | Equipo (plan, sección 12) | — |
 
-Cuando Andrea publique sus rutas, el frontend deja de usar los mocks sin cambiar ninguna página: `conRespaldo` (en `lib/api/cliente.ts`) solo cae al mock si la ruta responde 404.
+Las rutas de académico y notificaciones ya responden, así que el frontend dejó de usar sus mocks sin cambiar ninguna página: `conRespaldo` (en `lib/api/cliente.ts`) solo cae al mock si la ruta responde 404.
 
 ## Decisiones recientes
 
+- **Requisitos calculados:** el sistema académico simulado evalúa notas y horas en cada consulta; no guarda un campo "cumple". Si falta un requisito, `academico.datosActa` se niega a entregar los datos del acta (RN-01).
+- **Datos personales cifrados en el esquema `academico`:** cédula, nombres, apellidos y correo, atados al id de su titular (CTL-21).
+- **Un fallo del correo no detiene el trámite:** el aviso queda guardado en la aplicación y en el registro del servidor solo se escribe el nombre del error.
 - **MFA:** obligatorio para todo el personal (Ente) con un código por correo en cada ingreso; el graduado entra solo con contraseña por decisión del modelo de amenazas (CTL-03: su cuenta no aprueba ni firma). Activarlo para graduados está descrito en [tareas-pendientes.md](tareas-pendientes.md), tarea 3.5.
 - **Agilidad criptográfica de contraseñas:** cada hash dice con qué se calculó; si cambia la política (`POLITICA_CONTRASENA`), el hash viejo se recalcula solo en el siguiente ingreso. El resto del inventario y lo que falta: [agilidad-criptografica.md](agilidad-criptografica.md).
 - **El ingreso con código no habilita la firma.** Firmar exige pedir un código nuevo desde el panel de emisión ("Enviar código"), vigente 5 minutos (CTL-15).
