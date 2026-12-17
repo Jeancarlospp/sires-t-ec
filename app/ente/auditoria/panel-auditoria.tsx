@@ -591,19 +591,19 @@ export function PanelAuditoria() {
         </CardContent>
       </Card>
 
-      {/* 4. Demostración */}
+      {/* 4. Prueba de resistencia (CTL-18) */}
       {demoActiva ? (
         <Card className="ring-2 ring-amber-500/60">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
-              Demostración (solo para la presentación)
+              Prueba de resistencia de la bitácora
               <Badge variant="outline" className="border-amber-500 text-amber-700">
-                Simulación
+                Ejercicio controlado
               </Badge>
             </CardTitle>
             <CardDescription>
-              Simula a un funcionario que modifica la bitácora directamente en
-              la base de datos, sin pasar por la aplicación.
+              Reproduce a un funcionario con acceso a la base que modifica la
+              bitácora sin pasar por la aplicación, para comprobar que se detecta.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -637,7 +637,7 @@ export function PanelAuditoria() {
         </Card>
       ) : (
         <p className="text-sm text-muted-foreground">
-          La demostración está desactivada.
+          La prueba de resistencia no está habilitada en este entorno.
         </p>
       )}
 
@@ -657,7 +657,7 @@ export function PanelAuditoria() {
             <DialogDescription>
               {dialogo === "recalcular"
                 ? "Cambiará quién aprobó un trámite directamente en la base y además recalculará todas las huellas de la cadena para ocultarlo. Es lo que haría alguien con acceso total al servidor."
-                : "Cambiará quién aprobó un trámite directamente en la base, sin pasar por la aplicación. Esto modifica los datos de la demostración."}
+                : "Cambiará quién aprobó un trámite directamente en la base, sin pasar por la aplicación. El cambio queda en la base hasta reiniciar el entorno."}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
