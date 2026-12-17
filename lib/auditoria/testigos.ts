@@ -42,6 +42,9 @@ interface ResumenMailpit {
   Created: string;
 }
 
+const PAGINA = 250;
+const MAX_CORREOS = 10_000;
+
 async function pedirJson<T>(url: string): Promise<T> {
   const respuesta = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(5000) });
   if (!respuesta.ok) throw new Error(`Mailpit respondió ${respuesta.status}`);
@@ -57,12 +60,21 @@ export async function leerAnclajesContraloria(): Promise<HuellaAnclada[]> {
   const api = variable("MAILPIT_API").replace(/\/+$/, "");
   const destino = variable("CONTRALORIA_CORREO");
   const consulta = encodeURIComponent(`to:${destino}`);
-  const lista = await pedirJson<{ messages?: ResumenMailpit[] }>(
-    `${api}/api/v1/search?query=${consulta}&limit=500`,
-  );
+  // Mailpit devuelve primero los correos más nuevos. Con una sola página de 500, los anclajes
+  // más antiguos quedarían fuera y se marcarían como perdidos sin estarlo: se pagina hasta
+  // leer todo, con un tope para que un buzón inundado no deje colgada la verificación.
+  const resumenes: ResumenMailpit[] = [];
+  for (let inicio = 0; inicio < MAX_CORREOS; inicio += PAGINA) {
+    const pagina = await pedirJson<{ messages?: ResumenMailpit[] }>(
+      `${api}/api/v1/search?query=${consulta}&start=${inicio}&limit=${PAGINA}`,
+    );
+    const mensajes = pagina.messages ?? [];
+    resumenes.push(...mensajes);
+    if (mensajes.length < PAGINA) break;
+  }
 
   const anclajes: HuellaAnclada[] = [];
-  for (const resumen of lista.messages ?? []) {
+  for (const resumen of resumenes) {
     if (!esAsuntoDeAnclaje(resumen.Subject)) continue;
     const mensaje = await pedirJson<{ Text?: string }>(
       `${api}/api/v1/message/${encodeURIComponent(resumen.ID)}`,
