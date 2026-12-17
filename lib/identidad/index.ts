@@ -79,7 +79,8 @@ async function crearSesion(usuarioId: string, mfa: boolean, pendiente: boolean) 
   const expiraEn = new Date(ahora + (pendiente ? SESION_PENDIENTE_MS : VIDA_MAXIMA_MS));
   const [fila] = await db
     .insert(sesiones)
-    .values({ usuarioId, mfa, expiraEn, reautenticadoEn: mfa ? new Date(ahora) : null })
+    // CTL-15: el ingreso no cuenta como reautenticación; firmar exige pedir un código aparte.
+    .values({ usuarioId, mfa, expiraEn, reautenticadoEn: null })
     .returning();
   return { sesionId: fila.id, expiraEn, token: await firmarToken(fila.id, expiraEn) };
 }

@@ -198,6 +198,8 @@ test("flujos de identidad con PostgreSQL", async (t) => {
     assert.equal((await me(peticion(undefined, pendiente))).status, 401);
     const sesion = await identidad.requireSession(peticion(undefined, completa), ["verificar"]);
     assert.equal(sesion.mfa, true);
+    // El ingreso no habilita la firma: hace falta reautenticarse aparte (CTL-15).
+    assert.equal(identidad.reautenticacionVigente(sesion), false);
     await assert.rejects(identidad.requireSession(peticion(undefined, completa), ["emitir"]), { codigo: "ACCESO_DENEGADO" });
 
     // Reautenticación: sin código envía uno; con un código incorrecto se rechaza.
