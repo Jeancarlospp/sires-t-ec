@@ -19,6 +19,32 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
+
+    # Base de prueba para las pruebas que pasan por los puertos reales (tramites,
+    # emision, auditoria). Sin ella, una prueba que antes usaba un stub en memoria
+    # falla con ECONNREFUSED en cuanto el módulo real llega a main.
+    services:
+      db:
+        image: postgres:17
+        env:
+          POSTGRES_USER: sires
+          POSTGRES_PASSWORD: sires
+          POSTGRES_DB: sires
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd "pg_isready -U sires -d sires"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 20
+
+    # Solo datos y claves de prueba, generados en cada ejecución (CTL-25).
+    env:
+      DATABASE_URL: postgres://sires:sires@localhost:5434/sires
+      DEMO_MODE: "true"
+      DEMO_FECHA: "2026-12-16"
+      NEXT_PUBLIC_USE_MOCKS: "true"
+
     steps:
       - uses: actions/checkout@v4
 
@@ -38,6 +64,18 @@ jobs:
 
       - name: Tipos
         run: pnpm typecheck
+
+      # Claves aleatorias de un solo uso: el seed cifra las claves de firma (CTL-16)
+      # y no puede correr sin ARCHIVOS_KEY.
+      - name: Claves de prueba
+        run: |
+          echo "ARCHIVOS_KEY=$(node -e "process.stdout.write(require('crypto').randomBytes(32).toString('base64'))")" >> "$GITHUB_ENV"
+          echo "SESSION_SECRET=$(node -e "process.stdout.write(require('crypto').randomBytes(48).toString('base64'))")" >> "$GITHUB_ENV"
+
+      - name: Esquemas y datos de prueba
+        run: |
+          pnpm db:push
+          pnpm db:seed
 
       - name: Pruebas
         run: pnpm test
