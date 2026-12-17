@@ -111,11 +111,11 @@ export function PanelEmision({ tramiteInicial }: { tramiteInicial: string }) {
     <div className="space-y-6">
       <form className="flex flex-wrap items-end gap-3 rounded-lg border p-4" onSubmit={buscar}>
         <div className="min-w-56 flex-1 space-y-1.5">
-          <Label htmlFor="busqueda-tramite">ID del trámite</Label>
+          <Label htmlFor="busqueda-tramite">Expediente</Label>
           <Input id="busqueda-tramite" value={busqueda} onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="UUID del expediente" required />
+            placeholder="Identificador del expediente (o elíjalo de la lista)" required />
         </div>
-        <Button disabled={ocupado} type="submit">Consultar expediente</Button>
+        <Button disabled={ocupado} type="submit">Abrir expediente</Button>
       </form>
 
       {error && <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-red-900">{error}</p>}
@@ -123,7 +123,7 @@ export function PanelEmision({ tramiteInicial }: { tramiteInicial: string }) {
 
       {bandeja.length > 0 && (
         <section className="space-y-3 rounded-lg border p-4" aria-labelledby="bandeja-emision">
-          <h2 id="bandeja-emision" className="text-lg font-semibold">Trámites para emisión o entrega</h2>
+          <h2 id="bandeja-emision" className="text-lg font-semibold">Expedientes por emitir o entregar</h2>
           <ul className="grid gap-2 sm:grid-cols-2">
             {bandeja.map((r) => (
               <li key={r.tramiteId}>
@@ -160,11 +160,11 @@ export function PanelEmision({ tramiteInicial }: { tramiteInicial: string }) {
                   method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ otp }),
                 });
                 setOtp("");
-                setMensaje("Reautenticación confirmada. Puede firmar los documentos.");
+                setMensaje("Identidad confirmada. Ya puede firmar los documentos.");
               });
             }}>
               <div className="space-y-1.5">
-                <Label htmlFor="otp-firma">Código OTP</Label>
+                <Label htmlFor="otp-firma">Código enviado a su correo</Label>
                 <Input id="otp-firma" value={otp} onChange={(e) => setOtp(e.target.value)}
                   inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required />
               </div>
@@ -194,9 +194,9 @@ export function PanelEmision({ tramiteInicial }: { tramiteInicial: string }) {
                       <a href={ruta} className="rounded-md px-2 py-1 text-sm underline underline-offset-4">Descargar PDF</a>
                       <Button variant="outline" size="sm" disabled={ocupado} onClick={() => void procesar(async () => {
                         const { integro } = await consultar<{ integro: boolean }>(ruta + "/integridad");
-                        if (!integro) throw new Error("No se pudo verificar la integridad del PDF.");
-                        setMensaje("Integridad del PDF verificada.");
-                      })}>Verificar integridad</Button>
+                        if (!integro) throw new Error("El PDF no coincide con el documento emitido.");
+                        setMensaje("El PDF coincide con el documento emitido.");
+                      })}>Comprobar documento</Button>
                       {emitir && expediente.estado === "APROBADA" && !documento.firmado && (
                         <Button size="sm" disabled={ocupado || (documento.tipo === "TITULO" && !actaFirmada)}
                           onClick={() => void procesar(() => mutar(ruta + "/firmar", expediente.tramiteId, "Firma registrada."))}>
