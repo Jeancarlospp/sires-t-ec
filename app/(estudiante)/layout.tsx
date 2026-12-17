@@ -12,9 +12,9 @@ const ENLACES = [
 export default function LayoutEstudiante({ children }: { children: React.ReactNode }) {
   return (
     <RequiereSesion rol="ESTUDIANTE" ingreso="/ingresar">
-      <div className="min-h-screen bg-neutral-50">
+      <div className="espacio-trabajo min-h-screen bg-papel">
         <Encabezado inicio="/inicio" ingreso="/ingresar" enlaces={ENLACES} extra={<Notificaciones />} />
-        <main className="mx-auto max-w-4xl space-y-6 p-6">{children}</main>
+        <main className="mx-auto max-w-5xl space-y-6 px-6 py-10">{children}</main>
       </div>
     </RequiereSesion>
   );

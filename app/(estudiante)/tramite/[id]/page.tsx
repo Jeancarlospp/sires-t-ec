@@ -268,7 +268,7 @@ function Entrega({
   }
 
   return (
-    <Card className="border-emerald-300">
+    <Card className="relative overflow-hidden border-verificado/40 before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-verificado">
       <CardHeader>
         <CardTitle>Tu título</CardTitle>
         <CardDescription>
@@ -310,7 +310,20 @@ function Entrega({
               Confirmar que lo recibí
             </Button>
           ) : null}
+          {titulo ? (
+            <Link
+              href="/verificar"
+              className="inline-flex h-8 items-center rounded-lg px-2.5 text-sm font-medium text-tinta underline-offset-4 hover:underline"
+            >
+              Verificador público
+            </Link>
+          ) : null}
         </div>
+        {titulo ? (
+          <p className="text-muted-foreground text-xs">
+            Comparte el PDF con quien necesite validarlo: en el verificador público obtendrá la confirmación del registro sin pedirte datos personales.
+          </p>
+        ) : null}
       </CardContent>
     </Card>
   );
