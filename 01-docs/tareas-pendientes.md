@@ -16,8 +16,7 @@ El módulo académico y el de notificaciones están terminados (ver [estado.md](
 
 | Tarea | Dueño | Qué hacer |
 |---|---|---|
-| 1.1 Título emitido y entrega habilitada | Solano (`lib/emision`, `lib/entrega`) | Llamar a `notificaciones.enviar` después de cada cambio de estado |
-| 1.2 Observación del SNIESE | Jeancarlo (`lib/sniese`) | Igual, cuando el envío queda `OBSERVADO` |
+| 1.2 Observación del SNIESE | Jeancarlo (`lib/sniese`) | Llamar a `notificaciones.enviar` cuando el envío queda `OBSERVADO` |
 | 1.3 Marcar avisos como leídos | Jeancarlo (`components/notificaciones.tsx`) | Llamar a `POST /api/notificaciones/leidas` al abrir el panel |
 
 Un `tipo` nuevo necesita su texto en `lib/notificaciones/mensajes.ts`; sin él, el aviso usa uno genérico. `enviar` nunca lanza: no hace falta envolverlo en `try`.

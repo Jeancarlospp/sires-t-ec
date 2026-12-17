@@ -17,7 +17,9 @@ const PLANTILLAS = new Map<string, Plantilla>([
   ["tramite.reenviado", { texto: "Recibimos tu respuesta a las observaciones. Revisa el estado de tu trámite." }],
   ["tramite.reanudar", { estado: "EN_VERIFICACION", texto: "Tu trámite volvió a verificación." }],
   ["tramite.cerrar", { estado: "CERRADA", texto: "Tu trámite fue cerrado." }],
+  ["emision.titulo_emitido", { estado: "TITULO_EMITIDO", texto: "Tu título ya fue emitido. El siguiente paso es registrarlo en el SNIESE." }],
   ["sniese.registrado", { estado: "REGISTRADA", texto: "Tu título quedó registrado en el SNIESE." }],
+  ["entrega.habilitada", { estado: "LISTA_PARA_ENTREGA", texto: "Tu título está disponible para descargar. Entra en tu expediente para confirmar la recepción." }],
 ]);
 
 const TEXTO_GENERICO = "Tu trámite tiene una novedad.";

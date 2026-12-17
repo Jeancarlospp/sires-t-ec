@@ -6,6 +6,7 @@ import { hoy } from "@/lib/contracts/fecha";
 import type { DocumentoEmitido, Tramite } from "@/lib/contracts/puertos";
 import { db } from "@/lib/db";
 import { emision, type ActorEmision } from "@/lib/emision";
+import { notificaciones } from "@/lib/notificaciones";
 import { sniese } from "@/lib/sniese";
 import { tramites } from "@/lib/tramites";
 import { constanciasEntrega } from "./schema";
@@ -66,7 +67,7 @@ export const entrega = {
     }
     if (!sesion.mfa) throw new ErrorDominio("MFA_REQUERIDO", "Se requiere la autenticación multifactor");
 
-    return db.transaction(async (tx) => {
+    const { estado, documentoId, destinatarioId } = await db.transaction(async (tx) => {
       await bloquearEntrega(tx, tramiteId);
       const tramite = await tramites.get(tramiteId);
       const registro = await registroConfirmado(tramiteId);
@@ -74,7 +75,7 @@ export const entrega = {
       const previa = await constanciaDe(tramiteId, tx);
       if (previa && ESTADOS_ENTREGA.has(tramite.estado) && previa.documentoId === titulo.id &&
           previa.numeroRegistro === registro.numeroRegistro && previa.fechaRegistro === registro.fechaRegistro) {
-        return { estado: tramite.estado, documentoId: titulo.id };
+        return { estado: tramite.estado, documentoId: titulo.id, destinatarioId: null };
       }
       if (previa || (tramite.estado !== "REGISTRADA" && tramite.estado !== "LISTA_PARA_ENTREGA")) {
         throw new ErrorDominio("TRANSICION_INVALIDA", "El trámite no admite habilitar esta entrega");
@@ -90,8 +91,12 @@ export const entrega = {
         tramiteId, tipo: EVENTOS.ENTREGA_HABILITADA, actorId: sesion.usuarioId, resultado: "ok", origen,
         datos: { documentoId: titulo.id, numeroRegistro: registro.numeroRegistro },
       });
-      return { estado: "LISTA_PARA_ENTREGA", documentoId: titulo.id };
+      return { estado: "LISTA_PARA_ENTREGA", documentoId: titulo.id, destinatarioId: tramite.usuarioId };
     });
+    if (destinatarioId !== null) {
+      await notificaciones.enviar({ usuarioId: destinatarioId, tipo: "entrega.habilitada", tramiteId });
+    }
+    return { estado, documentoId };
   },
 
   async confirmar(tramiteId: string, actor: ActorEmision) {

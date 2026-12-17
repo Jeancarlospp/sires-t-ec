@@ -9,11 +9,13 @@ import { POST as firmar } from "@/app/api/emision/documentos/[id]/firmar/route";
 import { GET as integridad } from "@/app/api/emision/documentos/[id]/integridad/route";
 import { POST as confirmar } from "@/app/api/entrega/[tramiteId]/confirmar/route";
 import { POST as habilitar } from "@/app/api/entrega/[tramiteId]/habilitar/route";
+import { GET as listarAvisos } from "@/app/api/notificaciones/route";
+import type { Notificacion } from "@/lib/api/tipos";
 import { archivos } from "@/lib/archivos";
 import { audit } from "@/lib/auditoria";
 import { ErrorDominio } from "@/lib/contracts/errores";
 import type { DocumentoEmitido, Sesion } from "@/lib/contracts/puertos";
-import { TRAMITES_INICIALES } from "@/lib/contracts/seed";
+import { ESTUDIANTES, TRAMITES_INICIALES } from "@/lib/contracts/seed";
 import { cripto } from "@/lib/cripto";
 import { db, sql } from "@/lib/db";
 import { identidad } from "@/lib/identidad";
@@ -85,6 +87,15 @@ test(CASO, {
 
   const ana = await tramites.crear({ usuarioId: "est.ana", carreraId: "SIS", documentos: [] }, "est.ana");
   const ctx = porTramite(ana.id);
+  const tiposEmisionYEntrega = ["estado.TITULO_EMITIDO", "estado.LISTA_PARA_ENTREGA"];
+  async function avisosDelTramite(actor: "ana" | "carla") {
+    const respuesta = await listarAvisos(solicitud(actor));
+    assert.equal(respuesta.status, 200);
+    const avisos: Notificacion[] = await respuesta.json();
+    return avisos.filter((a) => a.tramiteId === ana.id && tiposEmisionYEntrega.includes(a.tipo))
+      .map((a) => a.tipo).sort();
+  }
+
   await comprobarError(await generar(solicitud("ana"), ctx), "ACCESO_DENEGADO", 403);
   await comprobarError(await generar(solicitud("firma"), ctx), "TRANSICION_INVALIDA");
   await tramites.setEstado(ana.id, "EN_VERIFICACION", "verificador1");
@@ -125,10 +136,12 @@ test(CASO, {
   const actaFirmada = await firmar(solicitud("firma"), porDoc(acta.id));
   assert.equal(actaFirmada.status, 200);
   assert.equal((await actaFirmada.json()).estado, "APROBADA");
+  assert.deepEqual(await avisosDelTramite("ana"), []);
   const tituloFirmado = await firmar(solicitud("firma"), porDoc(titulo.id));
   assert.equal(tituloFirmado.status, 200);
   assert.equal((await tituloFirmado.json()).estado, "TITULO_EMITIDO");
   assert.equal((await firmar(solicitud("firma"), porDoc(titulo.id))).status, 200);
+  assert.deepEqual(await avisosDelTramite("ana"), ["estado.TITULO_EMITIDO"]);
   await assert.rejects(
     db.update(documentosEmision).set({ sha256: "0".repeat(64) }).where(eq(documentosEmision.id, titulo.id)),
     (e: unknown) => (e as { cause?: { code?: string } }).cause?.code === "23514",
@@ -159,6 +172,7 @@ test(CASO, {
   await comprobarError(await descargar(solicitud("carla"), porDoc(titulo.id)), "ACCESO_DENEGADO", 403);
   await comprobarError(await habilitar(solicitud("registro"), ctx), "REGISTRO_SNIESE_REQUERIDO");
   await comprobarError(await habilitar(solicitud("firma"), ctx), "ACCESO_DENEGADO", 403);
+  assert.deepEqual(await avisosDelTramite("ana"), ["estado.TITULO_EMITIDO"]);
 
   t.mock.method(sniese, "estado", async (id: string) => id === ana.id
     ? { numeroRegistro: "SNIESE-PRUEBA", fechaRegistro: "2026-12-16", pendiente: false }
@@ -168,12 +182,35 @@ test(CASO, {
   await comprobarError(await descargar(solicitud("ana"), porDoc(titulo.id)), "ACCESO_DENEGADO", 403);
   assert.equal((await (await habilitar(solicitud("registro"), ctx)).json()).estado, "LISTA_PARA_ENTREGA");
   assert.equal((await habilitar(solicitud("registro"), ctx)).status, 200);
+  assert.deepEqual(await avisosDelTramite("ana"), [...tiposEmisionYEntrega].sort());
+  assert.deepEqual(await avisosDelTramite("carla"), []);
   assert.equal((await descargar(solicitud("ana"), porDoc(titulo.id))).status, 200);
   assert.deepEqual((await (await detalle(solicitud("ana"), ctx)).json()).documentos.map((d: DocumentoEmitido) => d.id), [titulo.id]);
   await comprobarError(await descargar(solicitud("ana"), porDoc(acta.id)), "ACCESO_DENEGADO", 403);
   await comprobarError(await confirmar(solicitud("carla"), ctx), "ACCESO_DENEGADO", 403);
   assert.equal((await (await confirmar(solicitud("ana"), ctx)).json()).estado, "FINALIZADA");
   assert.equal((await confirmar(solicitud("ana"), ctx)).status, 200);
+  assert.deepEqual(await avisosDelTramite("ana"), [...tiposEmisionYEntrega].sort());
+
+  if (process.env.SMTP_URL && process.env.MAILPIT_API) {
+    const busqueda = new URL("/api/v1/search", process.env.MAILPIT_API);
+    busqueda.searchParams.set("query", ana.id);
+    const encontrados = await fetch(busqueda);
+    assert.ok(encontrados.ok);
+    const { messages }: { messages: { ID: string }[] } = await encontrados.json();
+    const correos = await Promise.all(messages.map(async ({ ID }) => {
+      const respuesta = await fetch(new URL("/api/v1/message/" + ID, busqueda));
+      assert.ok(respuesta.ok);
+      return await respuesta.json() as { Text: string; To: { Address: string }[] };
+    }));
+    const titular = ESTUDIANTES.find((e) => e.usuarioId === ana.usuarioId);
+    assert.ok(titular);
+    for (const texto of ["Tu título ya fue emitido.", "Tu título está disponible para descargar."]) {
+      const avisos = correos.filter((correo) => correo.Text.startsWith(texto));
+      assert.equal(avisos.length, 1);
+      assert.deepEqual(avisos[0].To.map((d) => d.Address), [titular.correo]);
+    }
+  }
 
   const conciliacion = await emision.listarParaConciliar();
   assert.equal(conciliacion.find((tr) => tr.tramiteId === ana.id)?.entregado, true);
