@@ -13,9 +13,9 @@ import { RequiereSesion, useSesion } from "@/components/sesion";
 import { cn } from "@/lib/utils";
 
 const ETIQUETA_PERMISO: Record<string, string> = {
-  verificar: "Verificación",
+  verificar: "Revisión",
   emitir: "Firma",
-  registrar: "Registro",
+  registrar: "Registro y entrega",
   auditar: "Auditoría",
 };
 
@@ -61,7 +61,7 @@ function Marco({ children }: { children: React.ReactNode }) {
             </div>
           </div>
           <div className="mt-3 flex items-center justify-between text-[11px] text-white/45">
-            <span className="flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-verificado" />Sesión con 2FA</span>
+            <span className="flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-verificado" />En línea</span>
             <button type="button" onClick={salir} disabled={saliendo} className="rounded-md border border-white/15 px-2.5 py-1 text-white/80 hover:border-white/40">
               Salir
             </button>

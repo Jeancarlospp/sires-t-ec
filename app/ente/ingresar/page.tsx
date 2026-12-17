@@ -2,18 +2,18 @@ import type { Metadata } from "next";
 import { FormularioIngreso } from "@/components/formulario-ingreso";
 import { PantallaIngreso } from "@/components/marca/pantalla-ingreso";
 
-export const metadata: Metadata = { title: "Acceso institucional" };
+export const metadata: Metadata = { title: "Personal universitario" };
 
 export default function IngresarEnte() {
   return (
     <PantallaIngreso
-      etiqueta="Secretaría General"
-      titulo={<>Cada firma, <em className="text-laton">con nombre y huella</em>.</>}
-      texto="Espacio de trabajo para verificación, emisión, registro y auditoría. Cada persona ve solo lo que su función le permite."
+      etiqueta="Personal universitario"
+      titulo={<>Todos los títulos, <em className="text-laton">en un solo lugar</em>.</>}
+      texto="Revisa solicitudes, firma documentos, registra en el SNIESE y habilita entregas desde un mismo espacio de trabajo."
       puntos={[
-        "Segundo factor obligatorio en cada ingreso",
-        "Quien aprueba un trámite no puede firmarlo",
-        "La sesión se cierra tras 15 minutos de inactividad",
+        "Bandeja ordenada por antigüedad de cada solicitud",
+        "Actas y títulos generados automáticamente",
+        "Seguimiento del registro hasta la entrega",
       ]}
       alterno={{ texto: "¿Eres graduado?", enlace: "Portal del graduado", href: "/ingresar" }}
     >

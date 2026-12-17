@@ -4,7 +4,7 @@ import { Guilloche } from "@/components/marca/guilloche";
 import { Logo } from "@/components/marca/logo";
 import { Verificador } from "./verificador";
 
-export const metadata: Metadata = { title: "Verificar un título" };
+export const metadata: Metadata = { title: "Validar un título" };
 
 export default function PaginaVerificar() {
   return (
@@ -18,11 +18,11 @@ export default function PaginaVerificar() {
           </Link>
         </div>
         <div className="relative mx-auto max-w-5xl px-6 pb-28 pt-10">
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-laton">Verificación pública</p>
-          <h1 className="mt-3 max-w-2xl font-display text-5xl leading-[1.05]">Comprueba la autenticidad de un título en segundos.</h1>
+          <p className="text-sm font-semibold text-laton">Validación de títulos</p>
+          <h1 className="mt-3 max-w-2xl font-display text-5xl leading-[1.05]">Comprueba en segundos si un título es auténtico.</h1>
           <p className="mt-4 max-w-xl text-white/65">
-            Calculamos la huella SHA-256 del PDF en tu navegador y la contrastamos con el registro del SNIESE.
-            El archivo nunca sale de tu equipo.
+            Sube el PDF que te entregó el graduado y te diremos si está registrado en el SNIESE.
+            El archivo no se envía ni se guarda: se revisa en tu propio equipo.
           </p>
         </div>
       </header>

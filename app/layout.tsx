@@ -8,9 +8,9 @@ const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
 const display = Instrument_Serif({ subsets: ["latin"], weight: "400", style: ["normal", "italic"], variable: "--font-display" });
 
 export const metadata: Metadata = {
-  title: { default: "SIRES-T EC · Títulos universitarios verificables", template: "%s · SIRES-T EC" },
+  title: { default: "SIRES-T EC · Tu título universitario en línea", template: "%s · SIRES-T EC" },
   description:
-    "Emisión, firma electrónica, registro en el SNIESE y entrega de títulos universitarios con integridad verificable de extremo a extremo.",
+    "Solicita, sigue y recibe tu título universitario en línea, con firma electrónica y registro en el SNIESE.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -19,7 +19,7 @@ export default function InicioEnte() {
       <TituloPagina
         etiqueta="Resumen"
         titulo={`${saludo}, ${yo.nombres?.split(" ")[0] ?? yo.usuarioId}`}
-        texto="Cada acción que realices queda firmada a tu nombre en la bitácora encadenada."
+        texto="Estas son las tareas disponibles para tu cuenta."
       />
       {accesos.length === 0 ? (
         <p className="rounded-xl border bg-white p-6 text-sm">Tu cuenta no tiene funciones asignadas. Contacta a la administración del sistema.</p>
@@ -42,21 +42,9 @@ export default function InicioEnte() {
           ))}
         </div>
       )}
-      <section className="grid gap-4 rounded-2xl bg-tinta p-6 text-white sm:grid-cols-3">
-        {[
-          ["Segundo factor", "Activo en esta sesión"],
-          ["Inactividad", "Cierre automático a los 15 min"],
-          ["Separación de funciones", "Quien aprueba no firma"],
-        ].map(([t, d]) => (
-          <div key={t} className="flex items-start gap-3">
-            <span className="mt-1 size-2 shrink-0 rounded-full bg-verificado" />
-            <div>
-              <p className="text-sm font-medium">{t}</p>
-              <p className="text-xs text-white/55">{d}</p>
-            </div>
-          </div>
-        ))}
-      </section>
+      <p className="text-sm text-muted-foreground">
+        Por tu tranquilidad, la sesión se cierra sola tras 15 minutos sin actividad.
+      </p>
     </main>
   );
 }

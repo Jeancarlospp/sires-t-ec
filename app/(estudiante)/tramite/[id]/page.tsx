@@ -272,8 +272,8 @@ function Entrega({
       <CardHeader>
         <CardTitle>Tu título</CardTitle>
         <CardDescription>
-          Título electrónico firmado y registrado en el SNIESE. Su huella SHA-256 permite a cualquiera
-          comprobar que no fue modificado.
+          Tu título electrónico, firmado y registrado en el SNIESE. Descárgalo y compártelo con quien lo necesite:
+          podrá validarlo en línea en segundos.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -286,7 +286,7 @@ function Entrega({
               </div>
             ) : null}
             <div>
-              <dt className="text-muted-foreground">Huella SHA-256</dt>
+              <dt className="text-muted-foreground">Código de validación</dt>
               <dd className="font-mono text-xs break-all">{titulo.sha256}</dd>
             </div>
           </dl>
@@ -315,13 +315,13 @@ function Entrega({
               href="/verificar"
               className="inline-flex h-8 items-center rounded-lg px-2.5 text-sm font-medium text-tinta underline-offset-4 hover:underline"
             >
-              Verificador público
+              Página de validación
             </Link>
           ) : null}
         </div>
         {titulo ? (
           <p className="text-muted-foreground text-xs">
-            Comparte el PDF con quien necesite validarlo: en el verificador público obtendrá la confirmación del registro sin pedirte datos personales.
+            Quien reciba tu título puede validarlo en la página pública de validación subiendo el PDF, sin pedirte más datos.
           </p>
         ) : null}
       </CardContent>

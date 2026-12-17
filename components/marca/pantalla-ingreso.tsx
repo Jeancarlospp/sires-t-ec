@@ -54,7 +54,7 @@ export function PantallaIngreso({
         </div>
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-12">{children}</div>
         <p className="text-center text-xs text-muted-foreground">
-          Conexión protegida · sesión en cookie segura · cada acceso queda registrado
+          ¿Problemas para ingresar? Escríbenos a Secretaría General, de lunes a viernes de 08:00 a 17:00.
         </p>
       </section>
     </main>
