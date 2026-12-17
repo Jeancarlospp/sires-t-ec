@@ -40,10 +40,11 @@ Comprobados de punta a punta contra la API y la interfaz (plan, sección 10).
 |---|---|---|
 | Avisar cuando el SNIESE observa el título (RF-26) | Jeancarlo | La observación se ve en el expediente |
 | Llamar a `POST /api/notificaciones/leidas` al abrir los avisos | Jeancarlo | El contador de avisos no baja |
-| Diapositivas y guion en PDF | Andrea, con las de seguridad de Kenned | Seguir [guia-presentacion.md](guia-presentacion.md) |
 | Máquina virtual y diagrama de red en Network Notepad | Equipo (plan, sección 12) | — |
 
 Las rutas de académico y notificaciones ya responden, así que el frontend dejó de usar sus mocks sin cambiar ninguna página: `conRespaldo` (en `lib/api/cliente.ts`) solo cae al mock si la ruta responde 404.
+
+Exposición: [diapositivas](presentacion/pitch-sires-t-ec.pdf) y [guion](presentacion/guion-sires-t-ec.pdf) en PDF. El guion reparte los turnos y la prueba del flujo.
 
 ## Decisiones recientes
 
