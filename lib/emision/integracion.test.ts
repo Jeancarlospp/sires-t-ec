@@ -2,6 +2,7 @@ import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { eq } from "drizzle-orm";
 import { PDFDocument } from "pdf-lib";
+import { GET as conciliar } from "@/app/api/auditoria/conciliacion/route";
 import { GET as detalle, POST as generar } from "@/app/api/emision/[tramiteId]/route";
 import { GET as descargar } from "@/app/api/emision/documentos/[id]/route";
 import { POST as firmar } from "@/app/api/emision/documentos/[id]/firmar/route";
@@ -59,6 +60,19 @@ test(CASO, {
     assert.equal(res.status, status);
     assert.equal((await res.json()).error.codigo, codigo);
   }
+
+  const respuestaConciliacion = await conciliar(solicitud("auditor"));
+  assert.equal(respuestaConciliacion.status, 200);
+  const conciliacionInicial: {
+    diferencias: { tipo: string; numeroTitulo: string | null }[];
+    totales: { titulos: number };
+  } = await respuestaConciliacion.json();
+  assert.equal(conciliacionInicial.totales.titulos, 2, "El seed debe conservar los títulos de Fabián y Hugo");
+  assert.deepEqual(
+    conciliacionInicial.diferencias.map((d) => d.numeroTitulo + ":" + d.tipo).sort(),
+    ["TIT-2026-000002:FIRMA_SIN_EVENTO", "TIT-2026-000002:TITULO_SIN_APROBACION"],
+    "La conciliación inicial solo debe marcar el título huérfano de Hugo",
+  );
 
   const antes = await audit.huellaActual();
   assert.ok(antes && !/^0+$/.test(antes.hash), "Requiere la bitácora encadenada real");
