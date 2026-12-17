@@ -19,6 +19,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     # Base de prueba para las pruebas que pasan por los puertos reales (tramites,
     # emision, auditoria). Sin ella, una prueba que antes usaba un stub en memoria
