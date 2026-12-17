@@ -6,7 +6,7 @@ const TITULOS: Record<string, string> = {
   OTP_INVALIDO: "Código incorrecto",
   CUENTA_BLOQUEADA: "Cuenta bloqueada temporalmente",
   ACCESO_DENEGADO: "No tienes acceso",
-  MFA_REQUERIDO: "Falta el código de verificación",
+  MFA_REQUERIDO: "Falta el código que enviamos a tu correo",
   RECURSO_NO_ENCONTRADO: "No encontrado",
   REQUISITOS_INCUMPLIDOS: "Aún no cumples los requisitos",
   TRAMITE_ACTIVO_EXISTENTE: "Ya tienes un trámite en curso",

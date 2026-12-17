@@ -234,7 +234,7 @@ export const apiError = (codigo: CodigoError, mensaje: string) =>
 | Módulo | Endpoints |
 |---|---|
 | Identidad (Jeancarlo) | `POST /api/auth/login`, `POST /api/auth/otp`, `POST /api/auth/reautenticar`, `GET /api/auth/me`, `POST /api/auth/logout` |
-| SNIESE (Jeancarlo) | `POST /api/sniese/remitir`, `GET /api/sniese/:tramiteId`, `POST /api/sniese/simulador` (`{ modo }`), `POST /api/sniese/procesar` |
+| SNIESE (Jeancarlo) | `GET /api/sniese` (panel), `POST /api/sniese/remitir`, `GET /api/sniese/:tramiteId`, `POST /api/sniese/simulador` (`{ modo }`, solo con `DEMO_MODE`), `POST /api/sniese/procesar`, `GET /api/sniese/consulta?sha256=` (pública, validación de títulos) |
 | Trámites (Pablo) | `POST /api/tramites`, `GET /api/tramites/mis`, `GET /api/tramites/:id`, `POST /api/tramites/:id/documentos`, `GET /api/tramites` (bandeja), `POST /api/tramites/:id/tomar`, `PUT /api/tramites/:id/checklist`, `POST /api/tramites/:id/observaciones`, `POST /api/tramites/:id/aprobar`, `POST /api/tramites/:id/reenviar` |
 | Emisión y entrega (Solano) | `POST /api/emision/:tramiteId`, `POST /api/emision/documentos/:id/firmar`, `GET /api/emision/documentos/:id`, `GET /api/emision/documentos/:id/integridad`, `POST /api/entrega/:tramiteId/habilitar`, `POST /api/entrega/:tramiteId/confirmar` |
 | Académico y notificaciones (Andrea) | `GET /api/academico/mis-carreras`, `GET /api/notificaciones` |

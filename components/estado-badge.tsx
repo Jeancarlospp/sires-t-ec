@@ -11,14 +11,14 @@ interface InfoEstado {
 }
 
 export const INFO_ESTADO: Record<EstadoTramite, InfoEstado> = {
-  ENVIADA: { etiqueta: "Enviada", tono: "info", siguientePaso: "Secretaría revisará tu solicitud." },
-  EN_VERIFICACION: { etiqueta: "En verificación", tono: "info", siguientePaso: "Estamos verificando tu identidad, documentos y requisitos." },
-  OBSERVADA: { etiqueta: "Observada", tono: "alerta", siguientePaso: "Responde las observaciones y reenvía tu solicitud." },
+  ENVIADA: { etiqueta: "Recibida", tono: "info", siguientePaso: "Secretaría General revisará tu solicitud." },
+  EN_VERIFICACION: { etiqueta: "En revisión", tono: "info", siguientePaso: "Secretaría está revisando tus datos, documentos y requisitos." },
+  OBSERVADA: { etiqueta: "Requiere corrección", tono: "alerta", siguientePaso: "Responde las observaciones y reenvía tu solicitud." },
   ATENCION_PRESENCIAL: { etiqueta: "Atención presencial", tono: "alerta", siguientePaso: "Agotaste los intentos en línea. Acércate a Secretaría General." },
   CERRADA: { etiqueta: "Cerrada", tono: "error", siguientePaso: "El trámite terminó sin título. Puedes iniciar uno nuevo." },
   APROBADA: { etiqueta: "Aprobada", tono: "ok", siguientePaso: "Se generará y firmará tu título." },
-  TITULO_EMITIDO: { etiqueta: "Título emitido", tono: "ok", siguientePaso: "Tu título está firmado. Se remitirá al SNIESE para su registro." },
-  REMITIDA_SNIESE: { etiqueta: "Remitida al SNIESE", tono: "espera", siguientePaso: "Esperando el registro oficial en el SNIESE." },
+  TITULO_EMITIDO: { etiqueta: "Título emitido", tono: "ok", siguientePaso: "Tu título está firmado. Ahora se enviará al SNIESE para su registro." },
+  REMITIDA_SNIESE: { etiqueta: "Enviada al SNIESE", tono: "espera", siguientePaso: "Esperando el registro oficial en el SNIESE." },
   OBSERVADA_SNIESE: { etiqueta: "Observada por el SNIESE", tono: "alerta", siguientePaso: "La universidad corrige lo que pidió el SNIESE. No necesitas hacer nada." },
   REGISTRADA: { etiqueta: "Registrada", tono: "ok", siguientePaso: "Tu título está registrado. Pronto se habilitará la entrega." },
   LISTA_PARA_ENTREGA: { etiqueta: "Lista para entrega", tono: "ok", siguientePaso: "Descarga tu título y confirma que lo recibiste." },

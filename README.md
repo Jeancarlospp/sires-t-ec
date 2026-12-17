@@ -99,12 +99,16 @@ Una rama por persona, y cada quien escribe solo en sus carpetas (tabla de dueño
 | Kenned | `feat/kenned-seguridad` |
 
 1. Trabaja en tu rama con commits pequeños y prefijo del módulo (`tramites: control de intentos`).
-2. Antes del PR: `git merge origin/main` y `pnpm check` en verde.
+2. Antes del PR: `git merge origin/main`, `pnpm check` en verde y `01-docs/estado.md` actualizado.
 3. Abre el PR contra `main` con la plantilla.
 4. **Solo Jeancarlo mergea a `main`**, en las ventanas del cronograma y en este orden: Kenned, Andrea, Pablo, Solano y Jeancarlo (plan, sección 9). Después de cada merge: `pnpm install`, `pnpm db:reset` y `pnpm check`.
 
 ## Documentación
 
+- [Estado del sistema](01-docs/estado.md): qué está hecho, qué falta y cómo probarlo
+- [Tareas pendientes](01-docs/tareas-pendientes.md): guía para terminar el sistema
+- [Guía de la presentación](01-docs/guia-presentacion.md): diapositivas y guion
+- [Agilidad criptográfica](01-docs/agilidad-criptografica.md)
 - [Plan de trabajo](01-docs/plan-de-trabajo.md)
 - [Modelo de amenazas](01-docs/modelo-amenazas.md)
 - [Requisitos](01-docs/requisitos.md)

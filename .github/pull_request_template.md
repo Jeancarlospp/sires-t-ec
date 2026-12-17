@@ -12,3 +12,4 @@
 - [ ] Solo toqué mis carpetas (ni `lib/contracts` ni archivos de otra persona).
 - [ ] Cada cambio deja rastro con `audit.emit`, y las rutas privadas empiezan con `identidad.requireSession`.
 - [ ] Sin datos reales ni secretos (`.env`, claves, tokens).
+- [ ] Actualicé `01-docs/estado.md` y, si aplica, el README, el plan o el modelo de amenazas.

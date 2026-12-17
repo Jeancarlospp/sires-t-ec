@@ -100,7 +100,7 @@ export function conciliar({ tramites, titulos, registros, eventos }: EntradaConc
       }
     }
     if (titulo.entregado && !registroPorTramite.get(tramiteId)?.numeroRegistro) {
-      agregar("ENTREGADO_SIN_REGISTRO", tramiteId, numeroTitulo, "Se entregó sin registro en el SNIESE (RN-05)");
+      agregar("ENTREGADO_SIN_REGISTRO", tramiteId, numeroTitulo, "Se entregó sin registro en el SNIESE");
     }
   }
 

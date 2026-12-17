@@ -76,17 +76,17 @@ export function FormularioIngreso({ ambito }: { ambito: "estudiante" | "ente" })
   return (
     <div>
       <p className="text-xs font-semibold uppercase tracking-[0.2em] text-laton">
-        {paso === "otp" ? "Paso 2 de 2 · Verificación" : esEnte ? "Paso 1 de 2 · Credenciales" : "Ingreso seguro"}
+        {paso === "otp" ? "Paso 2 de 2" : esEnte ? "Paso 1 de 2" : "Portal del graduado"}
       </p>
       <h2 className="mt-2 font-display text-4xl leading-tight text-tinta">
-        {paso === "otp" ? "Confirma que eres tú" : esEnte ? "Acceso institucional" : "Bienvenido de nuevo"}
+        {paso === "otp" ? "Revisa tu correo" : esEnte ? "Ingresa a tu espacio de trabajo" : "Ingresa a tu cuenta"}
       </h2>
       <p className="mt-2 text-sm text-muted-foreground">
         {paso === "otp"
-          ? "Enviamos un código de 6 dígitos a tu correo institucional. Vence en 5 minutos."
+          ? "Te enviamos un código de 6 dígitos a tu correo institucional. Escríbelo aquí para continuar."
           : esEnte
-            ? "Personal autorizado de Secretaría General."
-            : "Ingresa con tu cédula o pasaporte y tu contraseña institucional."}
+            ? "Usa el usuario y la contraseña que te asignó la universidad."
+            : "Usa tu cédula o pasaporte y tu contraseña institucional."}
       </p>
 
       <div className="mt-8 space-y-5">
@@ -124,11 +124,8 @@ export function FormularioIngreso({ ambito }: { ambito: "estudiante" | "ente" })
               />
             </div>
             <Button type="submit" className="h-11 w-full text-sm" disabled={enviando}>
-              {enviando ? "Verificando…" : esEnte ? "Continuar" : "Ingresar"}
+              {enviando ? "Ingresando…" : esEnte ? "Continuar" : "Ingresar"}
             </Button>
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              Tras cinco intentos fallidos la cuenta se bloquea durante 15 minutos.
-            </p>
           </form>
         ) : (
           <form onSubmit={enviarOtp} className="space-y-5">
@@ -140,7 +137,7 @@ export function FormularioIngreso({ ambito }: { ambito: "estudiante" | "ente" })
               </InputOTPGroup>
             </InputOTP>
             <Button type="submit" className="h-11 w-full text-sm" disabled={enviando || otp.length !== 6}>
-              {enviando ? "Verificando…" : "Verificar e ingresar"}
+              {enviando ? "Ingresando…" : "Ingresar"}
             </Button>
             <div className="flex justify-between text-xs">
               <button

@@ -11,11 +11,11 @@ export default function IngresarEstudiante() {
       titulo={<>Tu título, <em className="text-laton">de principio a fin</em>.</>}
       texto="Solicita tu título, atiende observaciones y descárgalo firmado y registrado, sin filas ni papeles."
       puntos={[
-        "Tus datos académicos llegan directamente del registro oficial",
-        "Sigues cada etapa con fecha y responsable",
-        "Descargas un documento verificable por cualquier empleador",
+        "Tus datos académicos ya vienen cargados",
+        "Sigues cada etapa con su fecha",
+        "Descargas tu título y lo compartes con quien lo necesite",
       ]}
-      alterno={{ texto: "¿Personal de la universidad?", enlace: "Acceso institucional", href: "/ente/ingresar" }}
+      alterno={{ texto: "¿Trabajas en la universidad?", enlace: "Personal universitario", href: "/ente/ingresar" }}
     >
       <FormularioIngreso ambito="estudiante" />
     </PantallaIngreso>

@@ -62,3 +62,34 @@ export function mismoHash(a: string, b: string): boolean {
 export function normalizarIdentificador(valor: string): string {
   return valor.trim().toLowerCase();
 }
+
+// ---------- Agilidad criptográfica de contraseñas (CTL-01) ----------
+
+/**
+ * Política vigente para guardar contraseñas. Cada hash guarda en su texto el algoritmo y los
+ * parámetros con que se calculó (formato PHC: `$argon2id$v=19$m=...,t=...,p=...$sal$hash`), así
+ * que se puede cambiar esta política sin invalidar las contraseñas guardadas: al siguiente ingreso
+ * correcto, `requiereRehash` detecta el hash viejo y se recalcula con la política nueva.
+ * Valores mínimos recomendados por OWASP para Argon2id.
+ */
+export const POLITICA_CONTRASENA = {
+  algoritmo: "argon2id",
+  version: 19,
+  memoryCost: 19456,
+  timeCost: 2,
+  parallelism: 1,
+} as const;
+
+/** true si el hash guardado no usa el algoritmo vigente o tiene parámetros más débiles. */
+export function requiereRehash(hashGuardado: string, politica = POLITICA_CONTRASENA): boolean {
+  const m = /^\$([a-z0-9-]+)\$v=(\d+)\$m=(\d+),t=(\d+),p=(\d+)\$/.exec(hashGuardado);
+  if (!m) return true;
+  const [, algoritmo, version, memoria, tiempo, hilos] = m;
+  return (
+    algoritmo !== politica.algoritmo ||
+    Number(version) < politica.version ||
+    Number(memoria) < politica.memoryCost ||
+    Number(tiempo) < politica.timeCost ||
+    Number(hilos) < politica.parallelism
+  );
+}

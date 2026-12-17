@@ -3,7 +3,7 @@
 export const MODOS = ["registrar", "observar", "caido"] as const;
 export type ModoSimulador = (typeof MODOS)[number];
 
-export const INSTITUCION = "Institución de Educación Superior · SIRES-T EC";
+export const INSTITUCION = "Universidad SIRES-T EC";
 export const MOTIVO_OBSERVACION_POR_DEFECTO =
   "SIMULADO: la denominación del título no coincide con la registrada para la carrera.";
 

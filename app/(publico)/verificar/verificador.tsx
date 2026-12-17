@@ -43,7 +43,7 @@ export function Verificador() {
   async function elegir(archivo: File | undefined) {
     if (!archivo) return;
     if (archivo.size > MAX_BYTES) {
-      setError("El archivo supera 10 MB; un título emitido pesa mucho menos.");
+      setError("El archivo es demasiado grande para ser un título emitido por SIRES-T EC.");
       return;
     }
     setNombre(archivo.name);
@@ -76,27 +76,31 @@ export function Verificador() {
             <path d="M28 6v10h10" stroke="currentColor" strokeWidth="2" />
             <path d="M18 30l4 4 8-9" stroke="var(--verificado)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-          <p className="mt-4 font-medium text-tinta">{nombre ?? "Arrastra aquí el PDF del título"}</p>
-          <p className="mt-1 text-sm text-muted-foreground">o haz clic para elegirlo · se procesa solo en tu equipo</p>
+          <p className="mt-4 font-medium text-tinta">{cargando ? "Revisando el documento…" : nombre ?? "Arrastra aquí el PDF del título"}</p>
+          <p className="mt-1 text-sm text-muted-foreground">o haz clic para elegirlo desde tu equipo</p>
           <input type="file" accept="application/pdf" className="sr-only" onChange={(e) => void elegir(e.target.files?.[0])} />
         </label>
 
+        <details className="group mt-6">
+          <summary className="cursor-pointer list-none text-sm text-muted-foreground hover:text-tinta">
+            ¿Tienes el código de validación en lugar del PDF? <span className="font-medium text-tinta underline-offset-4 group-open:hidden hover:underline">Escríbelo aquí</span>
+          </summary>
         <form
-          className="mt-6"
+          className="mt-4"
           onSubmit={(e) => {
             e.preventDefault();
             void consultar(huella.trim().toLowerCase());
           }}
         >
-          <label htmlFor="huella" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Huella SHA-256
+          <label htmlFor="huella" className="text-sm font-medium text-tinta">
+            Código de validación
           </label>
           <div className="mt-2 flex gap-2">
             <input
               id="huella"
               value={huella}
               onChange={(e) => setHuella(e.target.value)}
-              placeholder="64 caracteres hexadecimales"
+              placeholder="Código de 64 caracteres que aparece en el portal del graduado"
               maxLength={64}
               spellCheck={false}
               className="h-11 min-w-0 flex-1 rounded-lg border bg-papel px-3 font-mono text-xs text-tinta outline-none focus:border-tinta/50"
@@ -106,10 +110,11 @@ export function Verificador() {
               disabled={cargando || !/^[0-9a-fA-F]{64}$/.test(huella.trim())}
               className="h-11 rounded-lg bg-tinta px-5 text-sm font-medium text-white transition hover:bg-tinta-suave disabled:opacity-40"
             >
-              {cargando ? "Consultando…" : "Consultar"}
+              {cargando ? "Consultando…" : "Validar"}
             </button>
           </div>
         </form>
+        </details>
         {error ? <p className="mt-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p> : null}
       </section>
 
@@ -141,7 +146,7 @@ export function Verificador() {
               ))}
             </dl>
             <p className="mt-5 text-xs text-muted-foreground">
-              Consulta realizada contra el entorno de integración del SNIESE.
+              Datos tomados del registro oficial del SNIESE.
             </p>
           </article>
         ) : resultado ? (
@@ -150,18 +155,18 @@ export function Verificador() {
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-destructive">Sin coincidencias</p>
             <h2 className="mt-2 font-display text-3xl leading-tight text-tinta">Este documento no figura en el registro.</h2>
             <p className="mt-3 text-sm text-muted-foreground">
-              Puede tratarse de un archivo alterado, de una copia reimpresa o de un título que aún no ha sido registrado.
-              Cualquier cambio, incluso de un solo carácter, produce una huella distinta.
+              Puede ser un archivo modificado, un documento escaneado o reimpreso, o un título que aún no ha sido registrado.
+              Pide al graduado el PDF original que descargó del portal.
             </p>
           </article>
         ) : (
-          <aside className="rounded-2xl border bg-white/70 p-6">
-            <h2 className="font-semibold text-tinta">Cómo funciona</h2>
+          <aside className="rounded-2xl border bg-white p-6 shadow-xl shadow-tinta/5">
+            <h2 className="font-semibold text-tinta">Así de fácil</h2>
             <ol className="mt-4 space-y-4 text-sm text-muted-foreground">
               {[
-                ["Huella local", "Tu navegador calcula la huella SHA-256 del archivo. El PDF no se envía."],
-                ["Consulta", "Solo la huella viaja al registro. Sin ella no es posible buscar títulos."],
-                ["Resultado", "Si coincide, ves los datos públicos del registro; la cédula del titular nunca se muestra."],
+                ["Sube el PDF", "Usa el archivo original que el graduado descargó del portal."],
+                ["Lo revisamos", "Comparamos el documento con el registro oficial, sin guardar el archivo."],
+                ["Ves el resultado", "Si es auténtico, verás el título, la carrera y el número de registro."],
               ].map(([t, d], i) => (
                 <li key={t} className="flex gap-3">
                   <span className="grid size-6 shrink-0 place-items-center rounded-full bg-tinta font-mono text-[11px] text-laton">{i + 1}</span>

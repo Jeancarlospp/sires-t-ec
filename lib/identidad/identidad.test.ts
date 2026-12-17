@@ -22,7 +22,9 @@ import {
   generarCodigo,
   hashCodigo,
   mismoHash,
+  POLITICA_CONTRASENA,
   reautenticacionVigente,
+  requiereRehash,
   sesionVigente,
 } from "./reglas";
 import { codigosOtp, sesiones, usuarios } from "./schema";
@@ -77,6 +79,14 @@ test("un token alterado o firmado con otro secreto no se acepta (CTL-04)", async
   assert.match(cookieSesion(token, new Date(Date.now() + 60_000)), /HttpOnly; SameSite=Lax/);
 });
 
+test("un hash con algoritmo o parámetros anteriores se marca para recalcular (agilidad criptográfica)", () => {
+  const { memoryCost: m, timeCost: t, parallelism: p } = POLITICA_CONTRASENA;
+  assert.equal(requiereRehash(`$argon2id$v=19$m=${m},t=${t},p=${p}$c2FsdA$aGFzaA`), false);
+  assert.equal(requiereRehash(`$argon2id$v=19$m=4096,t=3,p=1$c2FsdA$aGFzaA`), true);
+  assert.equal(requiereRehash(`$argon2i$v=19$m=${m},t=${t},p=${p}$c2FsdA$aGFzaA`), true);
+  assert.equal(requiereRehash("$2b$10$hashbcryptantiguo"), true);
+});
+
 // ---------- Flujos con base ----------
 
 const sufijo = randomUUID().slice(0, 8);
@@ -116,8 +126,18 @@ test("flujos de identidad con PostgreSQL", async (t) => {
 
   await t.test("la contraseña se guarda con Argon2id y sal única (CTL-01)", async () => {
     const filas = await db.select({ h: usuarios.hashContrasena }).from(usuarios).where(inArray(usuarios.usuarioId, [EST, ENTE]));
-    assert.ok(filas.every((f) => f.h.startsWith("$argon2id$")));
+    assert.ok(filas.every((f) => f.h.startsWith("$argon2id$") && !requiereRehash(f.h)));
     assert.notEqual(filas[0].h, filas[1].h);
+  });
+
+  await t.test("al ingresar, un hash con la política anterior se migra solo (agilidad criptográfica)", async () => {
+    const { hash } = await import("@node-rs/argon2");
+    const viejo = await hash(CLAVE, { memoryCost: 4096, timeCost: 3, parallelism: 1 });
+    await db.update(usuarios).set({ hashContrasena: viejo }).where(eq(usuarios.usuarioId, EST));
+    assert.equal((await login(peticion({ usuario: EST, contrasena: CLAVE }))).status, 200);
+    const [fila] = await db.select({ h: usuarios.hashContrasena }).from(usuarios).where(eq(usuarios.usuarioId, EST));
+    assert.notEqual(fila.h, viejo);
+    assert.equal(requiereRehash(fila.h), false);
   });
 
   await t.test("mismo error si la cuenta no existe o la contraseña es incorrecta (CTL-05)", async () => {
@@ -198,6 +218,8 @@ test("flujos de identidad con PostgreSQL", async (t) => {
     assert.equal((await me(peticion(undefined, pendiente))).status, 401);
     const sesion = await identidad.requireSession(peticion(undefined, completa), ["verificar"]);
     assert.equal(sesion.mfa, true);
+    // El ingreso no habilita la firma: hace falta reautenticarse aparte (CTL-15).
+    assert.equal(identidad.reautenticacionVigente(sesion), false);
     await assert.rejects(identidad.requireSession(peticion(undefined, completa), ["emitir"]), { codigo: "ACCESO_DENEGADO" });
 
     // Reautenticación: sin código envía uno; con un código incorrecto se rechaza.

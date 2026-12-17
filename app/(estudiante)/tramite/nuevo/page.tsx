@@ -126,7 +126,7 @@ export default function NuevaSolicitud() {
       <Card>
         <CardHeader>
           <CardTitle>3. Documentos</CardTitle>
-          <CardDescription>Se revisan y se guardan cifrados. No subas documentos de otras personas.</CardDescription>
+          <CardDescription>Solo los verá el personal de Secretaría General. No subas documentos de otras personas.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2">
           {DOCUMENTOS_SOLICITUD.map((d) => (

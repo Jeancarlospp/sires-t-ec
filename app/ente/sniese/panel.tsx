@@ -12,9 +12,9 @@ import { codigoDe, mensajeDe, type ModoSimulador, type PanelSniese as Datos, sni
 import { cn } from "@/lib/utils";
 
 const ESTADO: Record<string, { etiqueta: string; tono: string }> = {
-  TITULO_EMITIDO: { etiqueta: "Listo para remitir", tono: "bg-laton-suave text-[oklch(0.45_0.09_70)]" },
-  REMITIDA_SNIESE: { etiqueta: "En cola", tono: "bg-sky-50 text-sky-800" },
-  OBSERVADA_SNIESE: { etiqueta: "Observado", tono: "bg-red-50 text-red-800" },
+  TITULO_EMITIDO: { etiqueta: "Listo para enviar", tono: "bg-laton-suave text-[oklch(0.45_0.09_70)]" },
+  REMITIDA_SNIESE: { etiqueta: "Pendiente", tono: "bg-sky-50 text-sky-800" },
+  OBSERVADA_SNIESE: { etiqueta: "Con observaciones", tono: "bg-red-50 text-red-800" },
   REGISTRADA: { etiqueta: "Registrado", tono: "bg-verificado-suave text-verificado" },
   LISTA_PARA_ENTREGA: { etiqueta: "Registrado · entrega habilitada", tono: "bg-verificado-suave text-verificado" },
 };
@@ -22,7 +22,7 @@ const ESTADO: Record<string, { etiqueta: string; tono: string }> = {
 const MODOS: { modo: ModoSimulador; titulo: string; texto: string }[] = [
   { modo: "registrar", titulo: "Disponible", texto: "Responde con número de registro." },
   { modo: "observar", titulo: "Con observaciones", texto: "Devuelve el título para corrección." },
-  { modo: "caido", titulo: "Sin servicio", texto: "No responde; las remisiones quedan en cola." },
+  { modo: "caido", titulo: "Sin servicio", texto: "No responde; los envíos quedan pendientes." },
 ];
 
 function fechaHora(iso: string) {
@@ -54,20 +54,20 @@ export function PanelSniese() {
       const r = await snieseApi.remitir(tramiteId);
       if (r.estado === "REGISTRADO") return `${codigo} quedó registrado con el número ${r.numeroRegistro}.`;
       if (r.estado === "OBSERVADO") return `El SNIESE devolvió ${codigo} con observaciones.`;
-      return `El SNIESE no respondió. ${codigo} quedó en cola y se reintentará sin duplicar el registro.`;
+      return `El SNIESE no respondió. ${codigo} quedó pendiente y se reintentará sin duplicar el registro.`;
     });
 
   const procesar = () =>
     accion("procesar", async () => {
       const r = await snieseApi.procesar();
-      if (r.procesados === 0) return "No hay remisiones en cola.";
-      return `Reintentos: ${r.procesados}. Registrados: ${r.registrados}. Observados: ${r.observados}. Siguen en cola: ${r.pendientes}.`;
+      if (r.procesados === 0) return "No hay envíos pendientes.";
+      return `Reintentos: ${r.procesados}. Registrados: ${r.registrados}. Con observaciones: ${r.observados}. Siguen pendientes: ${r.pendientes}.`;
     });
 
   const cambiarModo = (modo: ModoSimulador) =>
     accion(`modo-${modo}`, async () => {
       await snieseApi.modo(modo);
-      return `Entorno de integración: ${MODOS.find((m) => m.modo === modo)?.titulo.toLowerCase()}.`;
+      return `Servicio SNIESE: ${MODOS.find((m) => m.modo === modo)?.titulo.toLowerCase()}.`;
     });
 
   const expedientes = datos?.expedientes ?? [];
@@ -77,11 +77,11 @@ export function PanelSniese() {
     <main className="mx-auto max-w-6xl space-y-8 px-6 py-10 lg:px-10">
       <TituloPagina
         etiqueta="Registro oficial"
-        titulo="SNIESE"
-        texto="Remisión idempotente con cola de reintentos: un título nunca se registra dos veces, aunque el servicio falle a mitad de camino."
+        titulo="Registro en el SNIESE"
+        texto="Envía los títulos firmados al SNIESE y sigue su registro. Si el servicio no responde, el envío queda pendiente y se reintenta sin duplicar el registro."
         acciones={
           <Button onClick={procesar} disabled={ocupado !== null} variant="outline">
-            {ocupado === "procesar" ? "Reintentando…" : "Reintentar cola"}
+            {ocupado === "procesar" ? "Reintentando…" : "Reintentar pendientes"}
           </Button>
         }
       />
@@ -98,7 +98,7 @@ export function PanelSniese() {
         {[
           ["Expedientes", expedientes.length],
           ["Registrados", registrados],
-          ["En cola", datos?.enCola ?? 0],
+          ["Pendientes", datos?.enCola ?? 0],
         ].map(([k, v]) => (
           <div key={k} className="rounded-2xl border bg-white p-5">
             <p className="text-xs uppercase tracking-wider text-muted-foreground">{k}</p>
@@ -110,8 +110,8 @@ export function PanelSniese() {
       {!sinSelector ? (
         <section className="rounded-2xl border bg-white p-5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="font-semibold text-tinta">Entorno de integración SNIESE</h2>
-            <p className="text-xs text-muted-foreground">Comportamiento del servicio para pruebas de aceptación · cada cambio queda en la bitácora</p>
+            <h2 className="font-semibold text-tinta">Estado del servicio SNIESE</h2>
+            <p className="text-xs text-muted-foreground">Ambiente de pruebas de aceptación: permite ensayar cada respuesta del servicio</p>
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             {MODOS.map((m) => {
@@ -162,7 +162,7 @@ export function PanelSniese() {
                         ? `${e.registro.numeroRegistro} · ${e.registro.fechaRegistro}`
                         : e.ultimoEnvio
                           ? `Último intento ${fechaHora(e.ultimoEnvio.actualizadoEn)} · ${e.ultimoEnvio.intentos} ${e.ultimoEnvio.intentos === 1 ? "intento" : "intentos"}`
-                          : "Sin remisiones"}
+                          : "Aún no enviado"}
                     </p>
                     {motivo ? <p className="mt-1 text-xs text-red-700">{motivo.replace(/^SIMULADO:\s*/, "")}</p> : null}
                   </div>
@@ -170,7 +170,7 @@ export function PanelSniese() {
                   <div className="flex gap-2">
                     {puedeRemitir ? (
                       <Button size="sm" disabled={ocupado !== null} onClick={() => void remitir(e.tramiteId, e.codigo)}>
-                        {ocupado === `remitir-${e.tramiteId}` ? "Remitiendo…" : e.estado === "OBSERVADA_SNIESE" ? "Reenviar" : "Remitir"}
+                        {ocupado === `remitir-${e.tramiteId}` ? "Enviando…" : e.estado === "OBSERVADA_SNIESE" ? "Reenviar" : "Enviar al SNIESE"}
                       </Button>
                     ) : null}
                     <Link href={`/ente/emision?tramiteId=${e.tramiteId}`} className="rounded-md border px-2.5 py-1 text-xs leading-6 hover:bg-muted">
