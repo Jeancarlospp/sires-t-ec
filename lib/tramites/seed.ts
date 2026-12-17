@@ -1,7 +1,6 @@
-// Datos de prueba del módulo de trámites (plan 7.5). Solo identificadores en la bitácora.
+// Datos de prueba del módulo de trámites (plan 7.5).
+// El seed de auditoría registra después el historial completo de estos trámites.
 import { sql } from "drizzle-orm";
-import { audit } from "@/lib/auditoria";
-import { EVENTOS } from "@/lib/contracts/eventos";
 import { TRAMITES_INICIALES } from "@/lib/contracts/seed";
 import { db } from "@/lib/db";
 import { contadorTabla, tramiteTabla } from "./schema";
@@ -34,18 +33,4 @@ export async function seed(): Promise<void> {
         valor: sql`greatest(${contadorTabla.valor}, ${TRAMITES_INICIALES.length})`,
       },
     });
-
-  // Convención de la bitácora: hasta los datos iniciales dejan constancia de
-  // cómo llegaron a su estado, para que la conciliación no los marque como
-  // cambiados por fuera de la aplicación.
-  for (const t of TRAMITES_INICIALES) {
-    await audit.emit({
-      tramiteId: t.id,
-      tipo: EVENTOS.ESTADO_CAMBIADO,
-      actorId: null,
-      resultado: "ok",
-      origen: "seed",
-      datos: { de: null, a: t.estado },
-    });
-  }
 }
