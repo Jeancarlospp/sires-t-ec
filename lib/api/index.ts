@@ -11,7 +11,12 @@ import {
   USAR_MOCKS,
 } from "./cliente";
 import type {
+  ConsultaSniese,
+  DetalleSniese,
   DocumentoEmitido,
+  ModoSimulador,
+  PanelSniese,
+  ResultadoRemision,
   DocumentoEntrada,
   MisCarreras,
   Notificacion,
@@ -26,40 +31,34 @@ export type * from "./tipos";
 
 const id = (valor: string) => encodeURIComponent(valor);
 
-// ---------- Identidad (Alex) ----------
+// ---------- Identidad ----------
 export const auth = {
   /**
    * El estudiante ingresa con su cédula y el Ente con su usuario. El servidor responde lo
    * mismo si no existe o si la contraseña es incorrecta (CTL-05).
    */
-  login(identificador: string, contrasena: string, ambito: "estudiante" | "ente"): Promise<RespuestaLogin> {
-    return conRespaldo(
-      () => enviarJson<RespuestaLogin>("/api/auth/login", { usuario: identificador, contrasena }),
-      () => mocks.login(identificador, contrasena, ambito),
-    );
+  login(identificador: string, contrasena: string): Promise<RespuestaLogin> {
+    return enviarJson<RespuestaLogin>("/api/auth/login", { usuario: identificador, contrasena });
   },
-  otp(codigo: string): Promise<void> {
-    return conRespaldo(
-      () => enviarJson<void>("/api/auth/otp", { otp: codigo }),
-      () => mocks.otp(codigo),
-    );
+  /** Segundo factor del Ente: el código llega al correo institucional (CTL-03). */
+  otp(codigo: string): Promise<RespuestaLogin> {
+    return enviarJson<RespuestaLogin>("/api/auth/otp", { otp: codigo });
   },
-  reautenticar(codigo: string): Promise<void> {
-    return conRespaldo(
-      () => enviarJson<void>("/api/auth/reautenticar", { otp: codigo }),
-      () => mocks.otp(codigo),
-    );
+  reenviarOtp(): Promise<unknown> {
+    return enviarJson<unknown>("/api/auth/otp", {});
+  },
+  /** Antes de firmar: sin código pide uno nuevo; con código confirma la identidad (CTL-15). */
+  pedirCodigoReautenticacion(): Promise<unknown> {
+    return enviarJson<unknown>("/api/auth/reautenticar", {});
+  },
+  reautenticar(codigo: string): Promise<unknown> {
+    return enviarJson<unknown>("/api/auth/reautenticar", { otp: codigo });
   },
   me(): Promise<Yo> {
-    return conRespaldo(() => pedir<Yo>("/api/auth/me"), () => mocks.me());
+    return pedir<Yo>("/api/auth/me");
   },
-  /** Siempre limpia la sesión simulada, aunque la ruta real falle. */
   async logout(): Promise<void> {
-    try {
-      await conRespaldo(() => enviarJson<void>("/api/auth/logout", {}), () => undefined);
-    } finally {
-      if (USAR_MOCKS) mocks.logout();
-    }
+    await enviarJson<void>("/api/auth/logout", {});
   },
 };
 
@@ -80,7 +79,10 @@ export const tramitesApi = {
 // ---------- Académico y notificaciones (Andrea) ----------
 export const academicoApi = {
   misCarreras: () =>
-    conRespaldo(() => pedir<MisCarreras>("/api/academico/mis-carreras"), () => mocks.misCarreras()),
+    conRespaldo(
+      () => pedir<MisCarreras>("/api/academico/mis-carreras"),
+      async () => mocks.misCarreras((await auth.me()).usuarioId),
+    ),
 };
 
 export const notificacionesApi = {
@@ -107,4 +109,15 @@ export const emisionApi = {
     descargar(`/api/emision/documentos/${id(documentoId)}`, `titulo-${documentoId}.pdf`),
   confirmarEntrega: (tramiteId: string) =>
     enviarJson<unknown>(`/api/entrega/${id(tramiteId)}/confirmar`, {}),
+};
+
+// ---------- SNIESE ----------
+export const snieseApi = {
+  panel: () => pedir<PanelSniese>("/api/sniese"),
+  detalle: (tramiteId: string) => pedir<DetalleSniese>(`/api/sniese/${id(tramiteId)}`),
+  remitir: (tramiteId: string) => enviarJson<ResultadoRemision>("/api/sniese/remitir", { tramiteId }),
+  procesar: () => enviarJson<{ procesados: number; registrados: number; observados: number; pendientes: number }>("/api/sniese/procesar", {}),
+  modo: (modo: ModoSimulador, motivo?: string) => enviarJson<{ modo: ModoSimulador }>("/api/sniese/simulador", { modo, motivo }),
+  /** Verificación pública por huella: no exige sesión y no recibe el archivo, solo su SHA-256. */
+  consulta: (sha256: string) => pedir<ConsultaSniese>(`/api/sniese/consulta?sha256=${id(sha256)}`),
 };

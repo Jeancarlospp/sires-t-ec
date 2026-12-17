@@ -65,3 +65,52 @@ export interface DocumentoEntrada {
   mime: string;
   contenidoBase64: string;
 }
+
+// ---------- SNIESE ----------
+export type ModoSimulador = "registrar" | "observar" | "caido";
+
+export interface EnvioResumen {
+  estado: "PENDIENTE" | "REGISTRADO" | "OBSERVADO";
+  intentos: number;
+  actualizadoEn: string;
+  respuesta: { motivo?: string; numeroRegistro?: string; simulado?: boolean } | null;
+}
+
+export interface PanelSniese {
+  modo: ModoSimulador;
+  motivo: string | null;
+  enCola: number;
+  expedientes: {
+    tramiteId: string;
+    codigo: string;
+    estado: string;
+    ultimoEnvio: EnvioResumen | null;
+    registro: { numeroRegistro: string; fechaRegistro: string } | null;
+  }[];
+}
+
+export interface DetalleSniese {
+  tramiteId: string;
+  registro: { numeroRegistro: string; fechaRegistro: string } | null;
+  envios: (EnvioResumen & { id: string; remitidoPor: string; creadoEn: string })[];
+}
+
+export interface ResultadoRemision {
+  envioId: string;
+  estado: "PENDIENTE" | "REGISTRADO" | "OBSERVADO";
+  numeroRegistro: string | null;
+}
+
+export type ConsultaSniese =
+  | { registrado: false }
+  | {
+      registrado: true;
+      numeroRegistro: string;
+      fechaRegistro: string;
+      numeroTitulo: string;
+      titular: string;
+      tituloOtorgado: string;
+      carrera: string;
+      institucion: string;
+      fechaGrado: string;
+    };

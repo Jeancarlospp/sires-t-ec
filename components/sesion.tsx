@@ -5,6 +5,7 @@
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect } from "react";
 import { auth, codigoDe, type Rol, type Yo } from "@/lib/api";
+import { Monograma } from "./marca/logo";
 import { useCarga } from "./use-carga";
 
 const ContextoSesion = createContext<Yo | null>(null);
@@ -35,7 +36,14 @@ export function RequiereSesion({
   }, [sinSesion, router, ingreso]);
 
   if (cargando || sinSesion) {
-    return <p className="text-muted-foreground p-6 text-sm">Cargando…</p>;
+    return (
+      <div className="grid min-h-screen place-items-center bg-papel" role="status">
+        <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
+          <Monograma className="size-10 animate-pulse text-tinta" />
+          Comprobando tu sesión…
+        </div>
+      </div>
+    );
   }
   if (!datos) {
     return (
