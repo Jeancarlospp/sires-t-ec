@@ -32,8 +32,7 @@ Cada persona escribe solo en sus carpetas (plan, sección 3). Los archivos compa
 
 | Persona | Rama | Carpetas y archivos propios |
 |---|---|---|
-| Jeancarlo | `feat/jeancarlo-front` | `app/layout.tsx`, `app/(publico)/**`, `app/(estudiante)/**`, `app/ente/layout.tsx`, `app/ente/page.tsx`, `app/ente/ingresar/**`, `components/**`, `lib/api/**`, `lib/mocks/**`, `lib/contracts/**`, `lib/db/index.ts`, `package.json`, `pnpm-lock.yaml`, `docker-compose.yml`, `drizzle.config.ts`, `scripts/db/**`, `.github/**`, `README.md`, `AGENTS.md` |
-| Alex | `feat/alex-identidad-sniese` | `proxy.ts`, `app/api/auth/**`, `app/api/sniese/**`, `lib/identidad/**`, `lib/sniese/**`, `app/ente/sniese/**` |
+| Jeancarlo | `feat/jeancarlo-front` | `app/layout.tsx`, `app/(publico)/**`, `app/(estudiante)/**`, `app/ente/layout.tsx`, `app/ente/page.tsx`, `app/ente/ingresar/**`, `components/**`, `lib/api/**`, `lib/mocks/**`, `lib/contracts/**`, `lib/db/index.ts`, `package.json`, `pnpm-lock.yaml`, `docker-compose.yml`, `drizzle.config.ts`, `scripts/db/**`, `.github/**`, `README.md`, `AGENTS.md`, `proxy.ts`, `app/api/auth/**`, `app/api/sniese/**`, `lib/identidad/**`, `lib/sniese/**`, `app/ente/sniese/**` |
 | Pablo | `feat/pablo-tramites` | `app/api/tramites/**`, `lib/tramites/**`, `app/ente/bandeja/**`, `app/ente/tramites/**` |
 | Solano | `feat/solano-emision` | `app/api/emision/**`, `app/api/entrega/**`, `lib/emision/**`, `lib/entrega/**`, `app/ente/emision/**` |
 | Andrea | `feat/andrea-academico` | `app/api/academico/**`, `app/api/notificaciones/**`, `lib/academico/**`, `lib/notificaciones/**`, `01-docs/presentacion/**`, `01-docs/red/**` |
@@ -67,8 +66,8 @@ Detalle y firmas completas: plan, sección 7.3. Hoy cada puerto es un **stub en 
 | `audit.emit({ tramiteId?, tipo, actorId, resultado, origen, datos? })`, `audit.huellaActual()` | Kenned |
 | `archivos.guardar({ contenido, nombre, mime, propietarioId })`, `archivos.leer(archivoId)` | Kenned |
 | `cripto.cifrar(datos)`, `cripto.descifrar(datos)` | Kenned |
-| `identidad.requireSession(req, permisos?)`, `identidad.reautenticacionVigente(sesion)` | Alex |
-| `sniese.remitir`, `sniese.estado`, `sniese.huellasRecibidas`, `sniese.listarParaConciliar` | Alex |
+| `identidad.requireSession(req, permisos?)`, `identidad.reautenticacionVigente(sesion)` | Jeancarlo |
+| `sniese.remitir`, `sniese.estado`, `sniese.huellasRecibidas`, `sniese.listarParaConciliar` | Jeancarlo |
 | `academico.estudiante`, `academico.requisitos`, `academico.datosActa` | Andrea |
 | `notificaciones.enviar({ usuarioId, tipo, tramiteId })` | Andrea |
 | `tramites.crear`, `get`, `setEstado`, `datosVerificados`, `aprobadoPor`, `listarParaConciliar` | Pablo |
@@ -98,13 +97,13 @@ La conciliación de Kenned cruza trámites, títulos y registros SNIESE contra l
 
 ## Notas de Next.js 16
 
-- `proxy.ts` sustituye a `middleware.ts` (es de Alex).
+- `proxy.ts` sustituye a `middleware.ts` (es de Jeancarlo).
 - Los `params` de las rutas son una **Promise**: `const { id } = await params`.
 - Antes de usar una API de Next, lee la guía correspondiente en `node_modules/next/dist/docs/`.
 
-## Identidad en `pnpm dev` y `pnpm demo`
+## Identidad
 
-Dentro de Docker la app corre con `NODE_ENV=production` y el stub de identidad rechaza toda sesión (falla cerrado, CTL-06). `pnpm demo` necesita la identidad real de Alex; para desarrollar se usa `pnpm dev`, donde el stub acepta la cabecera `x-demo-usuario` o la cookie `sires_demo_usuario`.
+La identidad es real en `pnpm dev` y en `pnpm demo`: contraseña con Argon2id, bloqueo temporal, OTP para el Ente y sesión en cookie `httpOnly` firmada (CTL-01 a CTL-04). Las credenciales de prueba están en el README. Con `DEMO_MODE=true` el OTP de prueba también se acepta además del código enviado por correo (R-08).
 
 ## Para agentes de IA
 

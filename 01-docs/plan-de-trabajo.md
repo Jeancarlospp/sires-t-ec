@@ -16,8 +16,7 @@ Hay menos de 6 horas de desarrollo, así que el alcance es el **mínimo que demu
 
 | Persona | Rama | Responsabilidad |
 |---|---|---|
-| Jeancarlo | `feat/jeancarlo-front` | Integración (Fase 0, contratos, merges, conflictos) y el frontend del estudiante; a las 21:00, la máquina virtual y el diagrama de red |
-| Alex | `feat/alex-identidad-sniese` | Login, MFA, bloqueo por intentos, sesiones y permisos; registro en el SNIESE simulado |
+| Jeancarlo | `feat/jeancarlo-front` | Integración (Fase 0, contratos, merges, conflictos) el frontend del estudiante y del Ente, identidad (login, MFA, bloqueo, sesiones y permisos) y registro en el SNIESE simulado; a las 21:00, la máquina virtual y el diagrama de red |
 | Pablo | `feat/pablo-tramites` | Trámite y sus estados, solicitud, verificación, observaciones, subsanación e intentos |
 | Solano | `feat/solano-emision` | Acta y título en PDF, número, hash, firma simulada, entrega |
 | Andrea | `feat/andrea-academico` | Sistema académico simulado, notificaciones y presentación |
@@ -44,9 +43,9 @@ Hay menos de 6 horas de desarrollo, así que el alcance es el **mínimo que demu
 | El estudiante no sabe en qué etapa está su título | Línea de tiempo con estado y siguiente paso; aviso en la app y por correo | Jeancarlo, Andrea | E1 |
 | Solicitudes de quien no cumple requisitos | Datos precargados del sistema académico; bloqueo con motivo (RN-01, RN-08) | Pablo, Andrea | E2 |
 | Observaciones sin fin | Observaciones por documento, subsanación y máximo 5 intentos | Pablo | E3 |
-| Títulos entregados sin registro | El SNIESE simulado registra u observa; sin registro no hay entrega (RN-05) | Alex, Solano | E1, E4 |
-| Emisión o alteración fraudulenta de títulos | Firma con certificado y reautenticación MFA, hash de cada documento, separación de funciones | Solano, Alex | E5 |
-| Acceso indebido a datos personales | Autorización por trámite en el servidor, MFA del Ente, bloqueo por intentos | Alex, Kenned | E6 |
+| Títulos entregados sin registro | El SNIESE simulado registra u observa; sin registro no hay entrega (RN-05) | Jeancarlo, Solano | E1, E4 |
+| Emisión o alteración fraudulenta de títulos | Firma con certificado y reautenticación MFA, hash de cada documento, separación de funciones | Solano, Jeancarlo | E5 |
+| Acceso indebido a datos personales | Autorización por trámite en el servidor, MFA del Ente, bloqueo por intentos | Jeancarlo, Kenned | E6 |
 | Archivos maliciosos | Análisis antes de aceptar el archivo | Kenned | E7 |
 | Nadie puede probar quién hizo qué | Bitácora encadenada sin edición ni borrado, con huella anclada en el SNIESE y la Contraloría | Kenned | E8 |
 | Títulos que no siguieron el proceso (emitidos sin aprobación, entregados sin registro, cambiados directo en la base) | Conciliación que cruza trámites, títulos, registros SNIESE y bitácora, y marca las diferencias | Kenned | E8 |
@@ -57,8 +56,7 @@ Cada persona escribe solo en sus carpetas. Los archivos compartidos son de Jeanc
 
 | Persona | Carpetas y archivos propios |
 |---|---|
-| Jeancarlo | `app/layout.tsx`, `app/(publico)/**`, `app/(estudiante)/**`, `app/ente/layout.tsx`, `app/ente/page.tsx`, `app/ente/ingresar/**`, `components/**`, `lib/api/**`, `lib/mocks/**`, `lib/contracts/**`, `lib/db/index.ts`, `package.json`, `pnpm-lock.yaml`, `docker-compose.yml`, `drizzle.config.ts`, `scripts/db/**`, `.github/**`, `README.md`, `AGENTS.md` |
-| Alex | `proxy.ts`, `app/api/auth/**`, `app/api/sniese/**`, `lib/identidad/**`, `lib/sniese/**`, `app/ente/sniese/**` |
+| Jeancarlo | `app/layout.tsx`, `app/(publico)/**`, `app/(estudiante)/**`, `app/ente/layout.tsx`, `app/ente/page.tsx`, `app/ente/ingresar/**`, `components/**`, `lib/api/**`, `lib/mocks/**`, `lib/contracts/**`, `lib/db/index.ts`, `package.json`, `pnpm-lock.yaml`, `docker-compose.yml`, `drizzle.config.ts`, `scripts/db/**`, `.github/**`, `README.md`, `AGENTS.md`, `proxy.ts`, `app/api/auth/**`, `app/api/sniese/**`, `lib/identidad/**`, `lib/sniese/**`, `app/ente/sniese/**` |
 | Pablo | `app/api/tramites/**`, `lib/tramites/**`, `app/ente/bandeja/**`, `app/ente/tramites/**` |
 | Solano | `app/api/emision/**`, `app/api/entrega/**`, `lib/emision/**`, `lib/entrega/**`, `app/ente/emision/**` |
 | Andrea | `app/api/academico/**`, `app/api/notificaciones/**`, `lib/academico/**`, `lib/notificaciones/**`, `01-docs/presentacion/**`, `01-docs/red/**` |
@@ -116,7 +114,7 @@ Hora de Ecuador.
 | 21:00–22:45 | **Máquina virtual y diagrama de red en Network Notepad** (sección 12) | Jeancarlo |
 | 22:45–22:59 | **Entrega** | Andrea |
 
-**Orden de merge:** Kenned, Alex, Andrea, Pablo, Solano y al final Jeancarlo.
+**Orden de merge:** Kenned, Andrea, Pablo, Solano y al final Jeancarlo.
 
 Si a las 18:00 alguien no tiene nada que mergear, se salta en el Merge 1 y entra en el final. Si a las 19:50 algo no funciona, se deja su stub y se pasa al QA: **las 20:59 no se mueven.**
 
@@ -153,7 +151,7 @@ Reglas que garantiza la base:
 
 - **Trámites (Pablo):** un solo trámite activo por estudiante y carrera (RN-08); código único (RF-07).
 - **Emisión (Solano):** número de título único (RF-15); documentos firmados sin `UPDATE` (RN-09).
-- **SNIESE (Alex):** clave de idempotencia por trámite; un solo registro por título (RNF-20).
+- **SNIESE (Jeancarlo):** clave de idempotencia por trámite; un solo registro por título (RNF-20).
 - **Auditoría (Kenned):** trigger que rechaza `UPDATE` y `DELETE`; cada fila guarda el hash de la anterior (RNF-08). La huella se ancla fuera de la base (CTL-19 del modelo de amenazas).
 
 ## 7. Contratos compartidos
@@ -179,10 +177,10 @@ export const TRANSICIONES: Record<EstadoTramite, EstadoTramite[]> = {
   OBSERVADA: ["EN_VERIFICACION", "CERRADA"],                         // Pablo
   ATENCION_PRESENCIAL: ["EN_VERIFICACION", "CERRADA"],               // Pablo
   APROBADA: ["TITULO_EMITIDO"],                                      // Solano
-  TITULO_EMITIDO: ["REMITIDA_SNIESE"],                               // Alex
-  REMITIDA_SNIESE: ["OBSERVADA_SNIESE", "REGISTRADA"],               // Alex
-  OBSERVADA_SNIESE: ["REMITIDA_SNIESE"],                             // Alex
-  REGISTRADA: ["LISTA_PARA_ENTREGA"],                                // Alex
+  TITULO_EMITIDO: ["REMITIDA_SNIESE"],                               // Jeancarlo
+  REMITIDA_SNIESE: ["OBSERVADA_SNIESE", "REGISTRADA"],               // Jeancarlo
+  OBSERVADA_SNIESE: ["REMITIDA_SNIESE"],                             // Jeancarlo
+  REGISTRADA: ["LISTA_PARA_ENTREGA"],                                // Jeancarlo
   LISTA_PARA_ENTREGA: ["ENTREGADA"],                                 // Solano
   ENTREGADA: ["FINALIZADA"],                                         // Solano
   FINALIZADA: [],
@@ -220,23 +218,23 @@ export const apiError = (codigo: CodigoError, mensaje: string) =>
 | Función | Dueño | La usan |
 |---|---|---|
 | `audit.emit({ tramiteId?, tipo, actorId, resultado, origen, datos? })` | Kenned | Todos |
-| `audit.huellaActual()` → `{ secuencia, hash }` | Kenned | Alex (la incluye en cada remisión al SNIESE) |
+| `audit.huellaActual()` → `{ secuencia, hash }` | Kenned | Jeancarlo (la incluye en cada remisión al SNIESE) |
 | `archivos.guardar({ contenido, nombre, mime, propietarioId })` → `{ archivoId, sha256 }`; `archivos.leer(archivoId)` | Kenned | Pablo, Solano |
 | `cripto.cifrar(datos)` y `cripto.descifrar(datos)` (AES-256-GCM) | Kenned | Solano (claves privadas de firma, CTL-16) |
-| `identidad.requireSession(req, permisos?)` → `Sesion { usuarioId, rol, permisos, mfa }`; `identidad.reautenticacionVigente(sesion)` | Alex | Todas las rutas; Solano |
+| `identidad.requireSession(req, permisos?)` → `Sesion { usuarioId, rol, permisos, mfa }`; `identidad.reautenticacionVigente(sesion)` | Jeancarlo | Todas las rutas; Solano |
 | `academico.estudiante(usuarioId)`; `academico.requisitos(estudianteId, carreraId)` → `{ cumple, pendientes[] }`; `academico.datosActa(estudianteId, carreraId)` | Andrea | Pablo, Solano |
 | `tramites.crear`, `tramites.get`, `tramites.setEstado(id, estado, actorId, motivo?)`, `tramites.datosVerificados(id)`, `tramites.aprobadoPor(id)`; `tramites.listarParaConciliar()` → `[{ tramiteId, estado, aprobadoPor? }]` (solo lectura) | Pablo | Todos; Kenned (conciliación) |
-| `emision.documentosDe(tramiteId)`; `emision.verificarIntegridad(documentoId)`; `emision.listarParaConciliar()` → `[{ tramiteId, numeroTitulo, firmadoPor, entregado }]` (solo lectura) | Solano | Alex, Jeancarlo; Kenned (conciliación) |
-| `sniese.remitir(tramiteId, actorId)`; `sniese.estado(tramiteId)` → `{ numeroRegistro?, fechaRegistro?, pendiente }`; `sniese.huellasRecibidas()` → `[{ secuencia, hash, recibidaEn }]` (las que guardó el simulador); `sniese.listarParaConciliar()` → `[{ tramiteId, numeroRegistro? }]` (solo lectura) | Alex | Solano; Kenned (verificador y conciliación) |
-| `notificaciones.enviar({ usuarioId, tipo, tramiteId })` (sin datos sensibles ni adjuntos, RF-26) | Andrea | Pablo, Alex, Solano |
+| `emision.documentosDe(tramiteId)`; `emision.verificarIntegridad(documentoId)`; `emision.listarParaConciliar()` → `[{ tramiteId, numeroTitulo, firmadoPor, entregado }]` (solo lectura) | Solano | Jeancarlo, Jeancarlo; Kenned (conciliación) |
+| `sniese.remitir(tramiteId, actorId)`; `sniese.estado(tramiteId)` → `{ numeroRegistro?, fechaRegistro?, pendiente }`; `sniese.huellasRecibidas()` → `[{ secuencia, hash, recibidaEn }]` (las que guardó el simulador); `sniese.listarParaConciliar()` → `[{ tramiteId, numeroRegistro? }]` (solo lectura) | Jeancarlo | Solano; Kenned (verificador y conciliación) |
+| `notificaciones.enviar({ usuarioId, tipo, tramiteId })` (sin datos sensibles ni adjuntos, RF-26) | Andrea | Pablo, Jeancarlo, Solano |
 | `hoy()` | Jeancarlo en `lib/contracts` | Todos |
 
 ### 7.4 Endpoints
 
 | Módulo | Endpoints |
 |---|---|
-| Identidad (Alex) | `POST /api/auth/login`, `POST /api/auth/otp`, `POST /api/auth/reautenticar`, `GET /api/auth/me`, `POST /api/auth/logout` |
-| SNIESE (Alex) | `POST /api/sniese/remitir`, `GET /api/sniese/:tramiteId`, `POST /api/sniese/simulador` (`{ modo }`), `POST /api/sniese/procesar` |
+| Identidad (Jeancarlo) | `POST /api/auth/login`, `POST /api/auth/otp`, `POST /api/auth/reautenticar`, `GET /api/auth/me`, `POST /api/auth/logout` |
+| SNIESE (Jeancarlo) | `POST /api/sniese/remitir`, `GET /api/sniese/:tramiteId`, `POST /api/sniese/simulador` (`{ modo }`), `POST /api/sniese/procesar` |
 | Trámites (Pablo) | `POST /api/tramites`, `GET /api/tramites/mis`, `GET /api/tramites/:id`, `POST /api/tramites/:id/documentos`, `GET /api/tramites` (bandeja), `POST /api/tramites/:id/tomar`, `PUT /api/tramites/:id/checklist`, `POST /api/tramites/:id/observaciones`, `POST /api/tramites/:id/aprobar`, `POST /api/tramites/:id/reenviar` |
 | Emisión y entrega (Solano) | `POST /api/emision/:tramiteId`, `POST /api/emision/documentos/:id/firmar`, `GET /api/emision/documentos/:id`, `GET /api/emision/documentos/:id/integridad`, `POST /api/entrega/:tramiteId/habilitar`, `POST /api/entrega/:tramiteId/confirmar` |
 | Académico y notificaciones (Andrea) | `GET /api/academico/mis-carreras`, `GET /api/notificaciones` |
@@ -267,7 +265,7 @@ Además: las cuentas del Ente de la sección 4 y 2 carreras. Para la conciliaci�
 3. Instalar `zod jose react-hook-form @hookform/resolvers date-fns lucide-react drizzle-orm postgres @node-rs/argon2 pdf-lib nodemailer` y, como desarrollo, `drizzle-kit tsx @types/nodemailer`.
 4. `docker-compose.yml` con `db`, `mail` y `app` en la red `sires-net` con las IP de la sección 12.5, `Dockerfile` (Next.js standalone), `drizzle.config.ts`, `lib/db/index.ts`, `scripts/db/` y los scripts de la sección 6.
 5. Contratos en `lib/contracts/`: `tramite.ts`, `errores.ts`, esquemas Zod, `puertos.ts`, `fecha.ts`, `permisos.ts` y `seed.ts`.
-6. En cada carpeta de módulo: `index.ts` con datos fijos, `schema.ts` con su `pgSchema` y `seed.ts` vacío. Un `proxy.ts` que deja pasar todo (luego es de Alex).
+6. En cada carpeta de módulo: `index.ts` con datos fijos, `schema.ts` con su `pgSchema` y `seed.ts` vacío. Un `proxy.ts` que deja pasar todo (luego es de Jeancarlo).
 7. `AGENTS.md` con dueños, puertos y reglas; `README.md` con los comandos; CI con install, lint, tipos y build.
 8. En `next.config.ts`, los encabezados `X-Frame-Options: DENY` y `X-Content-Type-Options: nosniff` en todas las rutas (CTL-12). `.env` en `.gitignore` y `.env.example` sin valores reales (CTL-25). `conErrores()` nunca devuelve la pila ni el SQL (CTL-05).
 9. Subir `main`, protegerlo, invitar al equipo y avisar "main listo".
@@ -279,7 +277,7 @@ Además: las cuentas del Ente de la sección 4 y 2 carreras. Para la conciliaci�
 
 **Listo cuando:** `est.ana` hace todo su recorrido sin abrir la consola.
 
-### Alex: identidad, acceso y SNIESE
+### Jeancarlo: identidad, acceso y SNIESE
 
 | Bloque | Entregables |
 |---|---|
@@ -340,7 +338,7 @@ La misma parte que en la ANT (bitácora encadenada, huella en un tercero, concil
 
 ## 9. Merges
 
-Jeancarlo mergea solo en las ventanas del cronograma y en el orden **Kenned, Alex, Andrea, Pablo, Solano, Jeancarlo**.
+Jeancarlo mergea solo en las ventanas del cronograma y en el orden **Kenned, Andrea, Pablo, Solano, Jeancarlo**.
 
 1. CI en verde y `git merge origin/main` hecho por el dueño antes de abrir el PR.
 2. Merge con commit, sin squash, para poder revertir.
@@ -363,11 +361,11 @@ Cada escenario lo prueba alguien que no lo programó. En la demo, **Kenned prese
 |---|---|---|---|
 | E1 | Camino feliz | `est.ana` solicita con datos precargados; `verificador1` aprueba; `firmante1` reautentica y firma; `registro1` remite y el SNIESE registra; se entrega y Ana confirma. Correos en Mailpit | Kenned |
 | E2 | Sin requisitos | `est.bruno` recibe el motivo; Ana intenta un segundo trámite y recibe `TRAMITE_ACTIVO_EXISTENTE` | Solano |
-| E3 | Observación e intentos | `est.carla` recibe una observación, subsana y pasa; el quinto intento de `est.elena` termina en `ATENCION_PRESENCIAL` | Alex |
+| E3 | Observación e intentos | `est.carla` recibe una observación, subsana y pasa; el quinto intento de `est.elena` termina en `ATENCION_PRESENCIAL` | Jeancarlo |
 | E4 | SNIESE observa y cae | Con "observar", `est.fabian` vuelve con observaciones, se corrige y se reenvía; con "caído" queda en cola y al levantarlo hay un solo registro. Entregar sin registro da `REGISTRO_SNIESE_REQUERIDO` | Pablo |
 | E5 | Firma y separación | `firmante2` → `CERTIFICADO_INVALIDO`; `ente.mixto` firma lo que aprobó → `SEGREGACION_FUNCIONES_VIOLADA`; un PDF modificado falla la integridad | Andrea |
 | E6 | Acceso indebido | Ana pide el trámite de Carla → 403; `verificador1` sin OTP no entra; el sexto intento se bloquea; script de acceso | Jeancarlo |
-| E7 | Archivo malicioso | EICAR y PDF con JavaScript → `ARCHIVO_RECHAZADO` | Alex |
+| E7 | Archivo malicioso | EICAR y PDF con JavaScript → `ARCHIVO_RECHAZADO` | Jeancarlo |
 | E8 | Bitácora | En `/ente/auditoria`, `auditor1`: (1) **ancla** la huella en la Contraloría ("Cerrar el día") y verifica: íntegra y coincide con los testigos. (2) "Alterar un evento" (cambia quién aprobó el trámite de Fabián): la cadena se rompe en ese evento. (3) `pnpm db:reset`, anclar otra vez, "Alterar y recalcular": la cadena parece íntegra, pero no coincide con la huella anclada y se marca posible fraude interno. (4) La conciliación muestra el título huérfano de `est.hugo` (firmado sin aprobación ni evento de firma). La alerta queda registrada en la misma bitácora | Pablo |
 
 **Antes del congelamiento (19:50), cada persona revisa:** sin errores en consola, sin `console.log` con datos personales, su `seed.ts` carga en una base vacía, y sus rutas llaman a `requireSession` y `audit.emit`.
