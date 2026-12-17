@@ -22,7 +22,9 @@ import {
   normalizarIdentificador,
   OTP_MAX_INTENTOS,
   OTP_VIGENCIA_MS,
+  POLITICA_CONTRASENA,
   reautenticacionVigente,
+  requiereRehash,
   SESION_PENDIENTE_MS,
   sesionVigente,
 } from "./reglas";
@@ -53,12 +55,21 @@ function esOtpDePrueba(codigo: string): boolean {
 // respuesta no delate qué cuentas existen (CTL-05).
 let hashRelleno: Promise<string> | null = null;
 function relleno(): Promise<string> {
-  hashRelleno ??= hash("relleno-sin-cuenta-asociada");
+  hashRelleno ??= hashContrasena("relleno-sin-cuenta-asociada");
   return hashRelleno;
 }
 
+// 2 = Argon2id en @node-rs/argon2 (enum const no exportable con isolatedModules).
+const ARGON2ID = 2;
+
+/** Hash con la política vigente (POLITICA_CONTRASENA en reglas.ts). */
 export async function hashContrasena(contrasena: string): Promise<string> {
-  return hash(contrasena);
+  return hash(contrasena, {
+    algorithm: ARGON2ID,
+    memoryCost: POLITICA_CONTRASENA.memoryCost,
+    timeCost: POLITICA_CONTRASENA.timeCost,
+    parallelism: POLITICA_CONTRASENA.parallelism,
+  });
 }
 
 type FilaUsuario = typeof usuarios.$inferSelect;
@@ -150,9 +161,12 @@ export async function iniciarSesion(
     throw credencialesInvalidas();
   }
 
+  // Agilidad criptográfica: si el hash se calculó con una política anterior, se recalcula ahora
+  // que tenemos la contraseña en claro, sin pedir nada al usuario (CTL-01).
+  const nuevoHash = requiereRehash(usuario.hashContrasena) ? await hashContrasena(contrasena) : undefined;
   await db
     .update(usuarios)
-    .set({ intentosFallidos: 0, bloqueadoHasta: null })
+    .set({ intentosFallidos: 0, bloqueadoHasta: null, ...(nuevoHash ? { hashContrasena: nuevoHash } : {}) })
     .where(eq(usuarios.usuarioId, usuario.usuarioId));
 
   const esEnte = usuario.rol === "ENTE";
