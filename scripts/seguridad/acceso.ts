@@ -118,6 +118,10 @@ const CATALOGO: Caso[] = [
   { metodo: "POST", ruta: "/api/auth/otp", publica: "segundo factor: exige la sesión pendiente del paso anterior" },
   { metodo: "GET", ruta: "/api/auth/me", legitimo: "est.ana" },
   { metodo: "POST", ruta: "/api/auth/reautenticar", sinPermiso: ESTUDIANTES.map((e) => e.usuarioId), cuerpo: { otp: "000000" } },
+  // ---------- Académico y notificaciones ----------
+  { metodo: "GET", ruta: "/api/academico/mis-carreras", sinPermiso: CUENTAS_ENTE.map((c) => c.usuarioId), legitimo: "est.ana" },
+  { metodo: "GET", ruta: "/api/notificaciones", legitimo: "est.ana" },
+  { metodo: "POST", ruta: "/api/notificaciones/leidas" },
   // ---------- SNIESE ----------
   { metodo: "GET", ruta: "/api/sniese", permisos: ["registrar"], legitimo: "registro1" },
   { metodo: "GET", ruta: "/api/sniese/consulta", publica: "verificación pública por huella SHA-256" },
