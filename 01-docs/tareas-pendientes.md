@@ -10,34 +10,17 @@ Guía para una persona o un agente de IA que retome el trabajo. **Lee antes [AGE
 4. No cambies firmas de puertos (`lib/contracts/puertos.ts`) ni agregues dependencias sin aprobación de Jeancarlo.
 5. Solo datos ficticios.
 
-## Prioridad 1: módulo académico y notificaciones (Andrea, en curso)
+## Prioridad 1: completar los avisos al estudiante (RF-26)
 
-Hoy `lib/academico/index.ts` y `lib/notificaciones/index.ts` son stubs en memoria. El frontend cae a `lib/mocks` mientras `/api/academico/mis-carreras` y `/api/notificaciones` respondan 404.
+El módulo académico y el de notificaciones están terminados (ver [estado.md](estado.md)). Faltan llamadas desde otros módulos:
 
-### 1.1 `GET /api/academico/mis-carreras`
+| Tarea | Dueño | Qué hacer |
+|---|---|---|
+| 1.1 Título emitido y entrega habilitada | Solano (`lib/emision`, `lib/entrega`) | Llamar a `notificaciones.enviar` después de cada cambio de estado |
+| 1.2 Observación del SNIESE | Jeancarlo (`lib/sniese`) | Igual, cuando el envío queda `OBSERVADO` |
+| 1.3 Marcar avisos como leídos | Jeancarlo (`components/notificaciones.tsx`) | Llamar a `POST /api/notificaciones/leidas` al abrir el panel |
 
-- Archivo: `app/api/academico/mis-carreras/route.ts`.
-- Empieza con `identidad.requireSession(req)`; solo rol `ESTUDIANTE` (si no, `ACCESO_DENEGADO`).
-- Responde con el tipo `MisCarreras` de `lib/api/tipos.ts`: datos del estudiante y, por carrera, `cumple` y `pendientes`.
-- Datos desde el esquema `academico` (tablas en `lib/academico/schema.ts`, seed en `lib/academico/seed.ts`) con los casos de `lib/contracts/seed.ts`. Por ejemplo, `est.bruno` tiene horas de prácticas pendientes.
-- Seguridad: no expone datos de otros estudiantes (AM-01, CTL-06). Errores con `conErrores`. Sin datos personales en logs.
-- Prueba: `lib/academico/academico.test.ts`, con un estudiante que cumple, uno que no y un usuario del Ente que recibe 403.
-
-### 1.2 Puerto `academico` real
-
-- Reemplaza el stub por consultas Drizzle al esquema `academico`, **sin cambiar la firma** de `PuertoAcademico`.
-- `datosActa` es la fuente de lo que se imprime en el título (CTL-07: nada viene del formulario).
-
-### 1.3 `notificaciones.enviar` y `GET /api/notificaciones`
-
-- `enviar({ usuarioId, tipo, tramiteId })`:
-  - Guarda el aviso en el esquema `notificaciones`.
-  - Manda un correo a Mailpit (`SMTP_URL`) **sin datos sensibles ni adjuntos** (RF-26): solo "Tu trámite SIR-… cambió de estado; ingresa al portal".
-  - Si el correo falla, no rompe el flujo: registra solo el nombre del error.
-- `GET /api/notificaciones`:
-  - Empieza con `requireSession`.
-  - Devuelve solo los avisos del usuario autenticado, con el tipo `Notificacion` de `lib/api/tipos.ts`.
-- Prueba: un usuario no ve avisos ajenos.
+Un `tipo` nuevo necesita su texto en `lib/notificaciones/mensajes.ts`; sin él, el aviso usa uno genérico. `enviar` nunca lanza: no hace falta envolverlo en `try`.
 
 ## Prioridad 2: completar la agilidad criptográfica
 

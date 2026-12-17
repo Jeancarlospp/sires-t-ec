@@ -237,7 +237,7 @@ export const apiError = (codigo: CodigoError, mensaje: string) =>
 | SNIESE (Jeancarlo) | `GET /api/sniese` (panel), `POST /api/sniese/remitir`, `GET /api/sniese/:tramiteId`, `POST /api/sniese/simulador` (`{ modo }`, solo con `DEMO_MODE`), `POST /api/sniese/procesar`, `GET /api/sniese/consulta?sha256=` (pública, validación de títulos) |
 | Trámites (Pablo) | `POST /api/tramites`, `GET /api/tramites/mis`, `GET /api/tramites/:id`, `POST /api/tramites/:id/documentos`, `GET /api/tramites` (bandeja), `POST /api/tramites/:id/tomar`, `PUT /api/tramites/:id/checklist`, `POST /api/tramites/:id/observaciones`, `POST /api/tramites/:id/aprobar`, `POST /api/tramites/:id/reenviar` |
 | Emisión y entrega (Solano) | `POST /api/emision/:tramiteId`, `POST /api/emision/documentos/:id/firmar`, `GET /api/emision/documentos/:id`, `GET /api/emision/documentos/:id/integridad`, `POST /api/entrega/:tramiteId/habilitar`, `POST /api/entrega/:tramiteId/confirmar` |
-| Académico y notificaciones (Andrea) | `GET /api/academico/mis-carreras`, `GET /api/notificaciones` |
+| Académico y notificaciones (Andrea) | `GET /api/academico/mis-carreras`, `GET /api/notificaciones`, `POST /api/notificaciones/leidas` |
 | Auditoría (Kenned) | `GET /api/auditoria/eventos?tramiteId=`, `GET /api/auditoria/verificar`, `POST /api/auditoria/anclar` (cierre del día), `GET /api/auditoria/conciliacion`, `POST /api/auditoria/demo/alterar` (`{ modo: "simple" | "recalcular" }`) |
 
 ### 7.5 Datos de prueba
