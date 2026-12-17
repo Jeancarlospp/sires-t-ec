@@ -6,6 +6,9 @@ SIRES-T EC es un sistema web universitario (Ecuador) para emitir y dar seguimien
 
 - Plan de trabajo (fuente de verdad): [01-docs/plan-de-trabajo.md](01-docs/plan-de-trabajo.md)
 - Estado del sistema (hecho, pendiente y cómo probarlo): [01-docs/estado.md](01-docs/estado.md)
+- Tareas para terminar el sistema (para personas o agentes): [01-docs/tareas-pendientes.md](01-docs/tareas-pendientes.md)
+- Diapositivas y guion de la exposición: [01-docs/guia-presentacion.md](01-docs/guia-presentacion.md). Si te piden diapositivas o el guion, sigue esa guía
+- Agilidad criptográfica: [01-docs/agilidad-criptografica.md](01-docs/agilidad-criptografica.md)
 - Modelo de amenazas (controles CTL-xx): [01-docs/modelo-amenazas.md](01-docs/modelo-amenazas.md)
 - Requisitos: [01-docs/requisitos.md](01-docs/requisitos.md)
 
