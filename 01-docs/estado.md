@@ -2,7 +2,7 @@
 
 Fuente única de lo que está hecho, lo que falta y cómo comprobarlo. Las tareas detalladas para terminar el sistema están en [tareas-pendientes.md](tareas-pendientes.md); las instrucciones de diapositivas y guion, en [guia-presentacion.md](guia-presentacion.md); el inventario criptográfico, en [agilidad-criptografica.md](agilidad-criptografica.md). **Quien cambie algo del sistema actualiza este archivo en el mismo PR** (AGENTS.md, regla 15).
 
-Última actualización: 2026-12-16, rama `feat/andrea-academico`.
+Última actualización: 2026-12-16, rama `feat/solano-emision`.
 
 ## Resumen
 
@@ -17,7 +17,7 @@ Fuente única de lo que está hecho, lo que falta y cómo comprobarlo. Las tarea
 | Auditoría, archivos y cifrado | Kenned | Terminado | `lib/auditoria`, `lib/archivos`, `lib/cripto` |
 | Sistema académico y notificaciones (`lib/academico`, `lib/notificaciones` y sus rutas en `app/api`) | Andrea | Terminado | `lib/academico/*.test.ts` y `lib/notificaciones/*.test.ts`; las de integración requieren `DATABASE_URL` |
 
-`pnpm check` en verde: lint, tipos, 115 pruebas con la base sembrada y las variables de `.env` (114 pasan, 1 omitida a propósito: la integración de emisión se activa con `SIRES_EMISION_PRUEBA_BD=1`) y build.
+`pnpm check` en verde: lint, tipos, 115 pruebas con la base sembrada y las variables de `.env` (114 pasan, 1 omitida a propósito: la integración de emisión se activa con `SIRES_EMISION_PRUEBA_BD=1`) y build. Con `SIRES_EMISION_PRUEBA_BD=1` y Mailpit, la integración de emisión comprueba que el titular recibe una sola notificación en la aplicación y un solo correo por cada hito.
 
 ## Escenarios de la demo
 
@@ -25,7 +25,7 @@ Comprobados de punta a punta contra la API y la interfaz (plan, sección 10).
 
 | # | Escenario | Resultado |
 |---|---|---|
-| E1 | Camino feliz: solicitud, revisión, firma con reautenticación, registro SNIESE, entrega y validación pública del PDF | OK, termina en `FINALIZADA` |
+| E1 | Camino feliz: solicitud, revisión, firma con reautenticación, registro SNIESE, entrega y validación pública del PDF | OK, termina en `FINALIZADA`. El titular recibe avisos en la app y por correo al emitirse el título y al habilitarse la entrega. |
 | E2 | `est.bruno` sin requisitos; segundo trámite activo | OK: `REQUISITOS_INCUMPLIDOS`, `TRAMITE_ACTIVO_EXISTENTE` |
 | E3 | Observación, subsanación e intentos; el quinto va a atención presencial | OK |
 | E4 | SNIESE observa, cae y se recupera con un solo registro; entregar sin registro | OK: `REGISTRO_SNIESE_REQUERIDO` |
@@ -38,8 +38,7 @@ Comprobados de punta a punta contra la API y la interfaz (plan, sección 10).
 
 | Pendiente | Dueño | Mientras tanto |
 |---|---|---|
-| Avisar al estudiante cuando se emite el título y cuando se habilita la entrega (RF-26) | Solano | El estado se ve en el expediente; falta llamar a `notificaciones.enviar` |
-| Avisar cuando el SNIESE observa el título (RF-26) | Jeancarlo | Igual que el anterior |
+| Avisar cuando el SNIESE observa el título (RF-26) | Jeancarlo | La observación se ve en el expediente |
 | Llamar a `POST /api/notificaciones/leidas` al abrir los avisos | Jeancarlo | El contador de avisos no baja |
 | Diapositivas y guion en PDF | Andrea, con las de seguridad de Kenned | Seguir [guia-presentacion.md](guia-presentacion.md) |
 | Máquina virtual y diagrama de red en Network Notepad | Equipo (plan, sección 12) | — |

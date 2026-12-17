@@ -8,6 +8,7 @@ import { hoy } from "@/lib/contracts/fecha";
 import type { DocumentoEmitido, PuertoEmision, Sesion, Tramite } from "@/lib/contracts/puertos";
 import { db } from "@/lib/db";
 import { identidad } from "@/lib/identidad";
+import { notificaciones } from "@/lib/notificaciones";
 import { tramites } from "@/lib/tramites";
 import { documentosDemo, emisionEnMemoria } from "./demo";
 import { cifradoDisponible, comprobarFirma, firmarHuella, huellaPdf } from "./firma";
@@ -182,11 +183,13 @@ async function firmar(documentoId: string, actor: ActorEmision) {
   }
 
   // Las firmas ya son durables. Un reintento puede completar la transición sin volver a firmar.
-  const estado = await db.transaction(async (tx) => {
+  const { estado, destinatarioId } = await db.transaction(async (tx) => {
     await bloquear(tx, tramiteId);
     const tramite = await tramites.get(tramiteId);
     const docs = await documentosVigentes(tramiteId, tx);
-    if (tramite.estado !== "APROBADA" || docs.length !== 2 || !docs.every((d) => d.jws)) return tramite.estado;
+    if (tramite.estado !== "APROBADA" || docs.length !== 2 || !docs.every((d) => d.jws)) {
+      return { estado: tramite.estado, destinatarioId: null };
+    }
     for (const doc of docs) {
       if (!(await comprobar(doc)).integro) {
         throw new ErrorDominio("DOCUMENTO_INMUTABLE", "Un documento firmado perdió su integridad");
@@ -196,8 +199,12 @@ async function firmar(documentoId: string, actor: ActorEmision) {
     if (!titulo?.firmadoPor) {
       throw new ErrorDominio("TRANSICION_INVALIDA", "La firma del título no tiene un responsable válido");
     }
-    return (await tramites.setEstado(tramiteId, "TITULO_EMITIDO", titulo.firmadoPor)).estado;
+    const emitido = await tramites.setEstado(tramiteId, "TITULO_EMITIDO", titulo.firmadoPor);
+    return { estado: emitido.estado, destinatarioId: emitido.usuarioId };
   });
+  if (destinatarioId !== null) {
+    await notificaciones.enviar({ usuarioId: destinatarioId, tipo: "emision.titulo_emitido", tramiteId });
+  }
   return { documento: aDocumento(await documentoPorId(documentoId)), estado };
 }
 
